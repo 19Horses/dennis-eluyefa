@@ -12,3 +12,20 @@ export const formatDate = (dateString: string | null | undefined): string => {
   const year = date.getFullYear().toString().slice(-2);
   return `${month} '${year}`;
 };
+
+export const DEFAULT_MOBILE_PROJECT_BACKGROUND = '#FFFFFF';
+
+export const getReadableTextColor = (hex: string): string => {
+  const raw = hex.replace('#', '');
+  const full =
+    raw.length === 3
+      ? raw
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : raw;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 140 ? '#000000' : '#FFFFFF';
+};

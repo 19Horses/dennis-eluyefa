@@ -50,7 +50,7 @@ export const ContactText = styled.p`
 
 export const ContactSubtext = styled.p`
   font-family: 'Helvetica Neue Bold', sans-serif;
-  font-size: clamp(1rem, 3.2vw, 20px);
+  font-size: 1.2rem;
   color: ${COLORS.secondary};
   font-weight: bold;
   text-align: center;

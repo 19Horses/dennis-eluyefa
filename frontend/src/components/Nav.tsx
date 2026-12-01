@@ -12,7 +12,7 @@ type NavProps = {
   onLanding?: boolean;
 };
 
-const NavContainer = styled.nav<{ $onLanding: boolean }>`
+const NavContainer = styled.nav<{ $onLanding: boolean; $hidden: boolean }>`
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -31,11 +31,13 @@ const NavContainer = styled.nav<{ $onLanding: boolean }>`
   z-index: 10;
   background-color: ${({ $onLanding }) =>
     $onLanding ? 'transparent' : COLORS.secondary};
-  transition: background-color 0.45s ease;
+  transition: background-color 0.45s ease, opacity 0.35s ease;
 
   @media (max-width: 768px) {
     gap: 0.6rem;
-    position: relative;
+    position: ${({ $hidden }) => ($hidden ? 'absolute' : 'relative')};
+    opacity: ${({ $hidden }) => ($hidden ? 0 : 1)};
+    pointer-events: ${({ $hidden }) => ($hidden ? 'none' : 'auto')};
     z-index: 20;
     height: 10%;
     min-height: 10%;
@@ -273,7 +275,7 @@ const Nav = ({ onLanding = false }: NavProps) => {
   }, [isMenuOpen]);
 
   return (
-    <NavContainer $onLanding={onLanding}>
+    <NavContainer $onLanding={onLanding} $hidden={isMobile && isProject}>
       <LogoLink to={isMobile ? '/work' : '/'}>
         <Logo src={logo} alt="logo" $visible={!onLanding} />
         <Logo src={logoWhite} alt="" aria-hidden $visible={onLanding} />

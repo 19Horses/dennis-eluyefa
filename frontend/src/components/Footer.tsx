@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router';
 import { styled } from 'styled-components';
 import { fadeIn } from '../../styles/animations';
 import { COLORS } from '../constants';
+import { useGetSiteSettings } from '../queries/useGetSiteSettings';
 
 type FooterProps = {
   isMobileNav?: boolean;
@@ -145,6 +146,8 @@ const GalleryLink = styled(Link)<{
 const Footer = ({ isMobileNav = false, attached = false }: FooterProps) => {
   const location = useLocation();
   const isGallery = location.pathname === '/gallery';
+  const { data: settings } = useGetSiteSettings();
+  const showTiktok = settings?.showTiktok !== false;
 
   return (
     <FooterContainer $isMobileNav={isMobileNav} $attached={attached}>
@@ -164,14 +167,18 @@ const Footer = ({ isMobileNav = false, attached = false }: FooterProps) => {
           >
             instagram
           </SocialLink>
-          <Separator>|</Separator>
-          <SocialLink
-            href="https://www.tiktok.com/@denden_man"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            tiktok
-          </SocialLink>
+          {showTiktok && (
+            <>
+              <Separator>|</Separator>
+              <SocialLink
+                href="https://www.tiktok.com/@denden_man"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                tiktok
+              </SocialLink>
+            </>
+          )}
         </SocialLinks>
       </LinksRow>
       <Copyright $isMobileNav={isMobileNav}>

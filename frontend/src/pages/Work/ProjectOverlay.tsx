@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { useMobileProjectColors } from '../../hooks/useMobileProjectColors';
 import { useGetProject } from '../../queries/useGetProjects';
 import {
   buildSanityImageSrcSet,
@@ -47,6 +48,7 @@ type ProjectOverlayProps = {
 
 export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
   const isMobile = useIsMobile();
+  const { background, foreground } = useMobileProjectColors();
   const { data, isLoading, isError } = useGetProject(slug);
   const [imagesReady, setImagesReady] = useState(false);
   const [exiting, setExiting] = useState(false);
@@ -169,11 +171,16 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
   }, [exiting]);
 
   return (
-    <OverlayRoot $exiting={exiting} role="presentation">
+    <OverlayRoot
+      $exiting={exiting}
+      $background={isMobile ? background : undefined}
+      role="presentation"
+    >
       <OverlayDim
         $exiting={exiting}
         $exitDurationMs={EXIT_SLIDE_MS}
         $opaque={isMobile}
+        $background={isMobile ? background : undefined}
         onClick={requestClose}
       />
 
@@ -223,6 +230,7 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
         type="button"
         $exiting={exiting}
         $mobile={isMobile}
+        $color={isMobile ? foreground : undefined}
         aria-label="Close project"
         onClick={(event) => {
           event.stopPropagation();
@@ -233,7 +241,7 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
       </OverlayCloseButton>
 
       {isMobile && count > 0 ? (
-        <OverlayCounter $exiting={exiting}>
+        <OverlayCounter $exiting={exiting} $color={foreground}>
           {currentIndex + 1}/{count}
         </OverlayCounter>
       ) : null}
