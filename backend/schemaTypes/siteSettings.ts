@@ -15,6 +15,15 @@ export const siteSettingsType = defineType({
         rule.regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, {name: 'hex colour'}),
     }),
     defineField({
+      name: 'mobileProjectBackground',
+      title: 'Mobile project background colour',
+      description: 'Hex colour behind project images on mobile, e.g. #FFFFFF',
+      type: 'string',
+      initialValue: '#FFFFFF',
+      validation: (rule) =>
+        rule.regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, {name: 'hex colour'}),
+    }),
+    defineField({
       name: 'showTiktok',
       title: 'Show TikTok link in footer',
       type: 'boolean',

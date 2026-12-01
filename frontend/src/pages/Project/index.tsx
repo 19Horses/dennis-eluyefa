@@ -4,6 +4,7 @@ import { useGetProject } from '../../queries/useGetProjects';
 import { formatDate } from '../../utils';
 import { useCircleCursor } from '../../hooks/useCircleCursor';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { useMobileProjectColors } from '../../hooks/useMobileProjectColors';
 import {
   buildSanityImageSrcSet,
   getSanityImageUrl,
@@ -53,6 +54,7 @@ export default function Project() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const { background, foreground } = useMobileProjectColors();
   const { data, isLoading, isError } = useGetProject(slug ?? '');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [imagesReady, setImagesReady] = useState(false);
@@ -229,10 +231,11 @@ export default function Project() {
 
   if (count === 0) {
     return (
-      <ProjectContainer>
+      <ProjectContainer $mobileBackground={background}>
         {isMobile ? (
-          <MobileGallery>
+          <MobileGallery $background={background}>
             <MobileCloseButton
+              $color={foreground}
               type="button"
               aria-label="Close project"
               onClick={() => navigate('/work')}
@@ -240,8 +243,8 @@ export default function Project() {
               <MobileCloseIcon />
             </MobileCloseButton>
             <ProjectMeta>
-              <ProjectTitle>{data?.title}</ProjectTitle>
-              <ProjectDate>{formatDate(data?.date)}</ProjectDate>
+              <ProjectTitle $color={foreground}>{data?.title}</ProjectTitle>
+              <ProjectDate $color={foreground}>{formatDate(data?.date)}</ProjectDate>
             </ProjectMeta>
           </MobileGallery>
         ) : null}
@@ -251,9 +254,10 @@ export default function Project() {
 
   if (isMobile) {
     return (
-      <ProjectContainer>
-        <MobileGallery>
+      <ProjectContainer $mobileBackground={background}>
+        <MobileGallery $background={background}>
           <MobileCloseButton
+            $color={foreground}
             type="button"
             aria-label="Close project"
             onClick={() => navigate('/work')}
@@ -290,7 +294,7 @@ export default function Project() {
             })}
           </MobileScroller>
 
-          <MobileCounter>
+          <MobileCounter $color={foreground}>
             {currentIndex + 1}/{count}
           </MobileCounter>
         </MobileGallery>
@@ -299,7 +303,7 @@ export default function Project() {
   }
 
   return (
-    <ProjectContainer>
+    <ProjectContainer $mobileBackground={background}>
       <DesktopScroller
         ref={desktopScrollerRef}
         onMouseEnter={() => setIsHovering(true)}

@@ -2,7 +2,7 @@ import { styled } from 'styled-components';
 import { COLORS } from '../../constants';
 import { fadeIn } from '../../../styles/animations';
 
-export const ProjectContainer = styled.div`
+export const ProjectContainer = styled.div<{ $mobileBackground?: string }>`
   width: 100%;
   height: 100%;
   min-height: 0;
@@ -15,6 +15,8 @@ export const ProjectContainer = styled.div`
   @media (max-width: 768px) {
     display: flex;
     flex-direction: column;
+    background-color: ${({ $mobileBackground }) =>
+      $mobileBackground ?? COLORS.primary};
   }
 `;
 
@@ -88,11 +90,11 @@ export const ProjectMeta = styled.div`
   }
 `;
 
-export const ProjectTitle = styled.h1`
+export const ProjectTitle = styled.h1<{ $color?: string }>`
   font-family: 'Helvetica Neue Bold', sans-serif;
   font-size: 2rem;
   font-weight: bold;
-  color: ${COLORS.secondary};
+  color: ${({ $color }) => $color ?? COLORS.secondary};
   margin: 0 0 0.25rem 0;
 
   &::selection {
@@ -101,11 +103,11 @@ export const ProjectTitle = styled.h1`
   }
 `;
 
-export const ProjectDate = styled.p`
+export const ProjectDate = styled.p<{ $color?: string }>`
   font-family: 'Helvetica Neue Bold', sans-serif;
   font-size: 1.25rem;
   font-weight: bold;
-  color: ${COLORS.secondary};
+  color: ${({ $color }) => $color ?? COLORS.secondary};
   margin: 0;
 
   &::selection {
@@ -114,12 +116,12 @@ export const ProjectDate = styled.p`
   }
 `;
 
-export const MobileGallery = styled.div`
+export const MobileGallery = styled.div<{ $background?: string }>`
   position: relative;
   width: 100%;
   height: 100%;
   min-height: 0;
-  background-color: ${COLORS.primary};
+  background-color: ${({ $background }) => $background ?? COLORS.primary};
   overscroll-behavior: none;
   touch-action: pan-x;
 `;
@@ -177,7 +179,7 @@ export const MobileSlideImage = styled.img`
   -webkit-user-drag: none;
 `;
 
-export const MobileCloseButton = styled.button`
+export const MobileCloseButton = styled.button<{ $color?: string }>`
   position: absolute;
   top: 0.85rem;
   right: 0.85rem;
@@ -187,7 +189,7 @@ export const MobileCloseButton = styled.button`
   border: 0;
   padding: 0;
   background: transparent;
-  color: ${COLORS.secondary};
+  color: ${({ $color }) => $color ?? COLORS.secondary};
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -225,7 +227,7 @@ export const MobileCloseIcon = styled.span`
   }
 `;
 
-export const MobileCounter = styled.p`
+export const MobileCounter = styled.p<{ $color?: string }>`
   position: absolute;
   right: 1rem;
   bottom: 1rem;
@@ -235,7 +237,7 @@ export const MobileCounter = styled.p`
   font-size: 0.95rem;
   font-weight: bold;
   letter-spacing: 0.02em;
-  color: ${COLORS.secondary};
+  color: ${({ $color }) => $color ?? COLORS.secondary};
   pointer-events: none;
 
   &::selection {

@@ -30,7 +30,11 @@ export const WorkWrapper = styled.div<{
     z-index: 2;
     pointer-events: none;
     transition: opacity 0.3s ease, height 0.3s ease;
-    background: linear-gradient(to top, ${({ $background }) => $background}, transparent);
+    background: linear-gradient(
+      to top,
+      ${({ $background }) => $background},
+      transparent
+    );
     opacity: ${({ $fadeBottom }) => $fadeBottom / 1.4};
     height: ${({ $fadeBottom }) => $fadeBottom * 6}%;
   }
@@ -212,7 +216,10 @@ export const ProjectCard = styled.div<{
   }
 `;
 
-export const OverlayRoot = styled.div<{ $exiting?: boolean }>`
+export const OverlayRoot = styled.div<{
+  $exiting?: boolean;
+  $background?: string;
+}>`
   position: absolute;
   inset: 0;
   z-index: 4;
@@ -220,7 +227,7 @@ export const OverlayRoot = styled.div<{ $exiting?: boolean }>`
   /* Lock vertical Safari rubber-band; gallery still pans horizontally */
   overscroll-behavior: none;
   touch-action: pan-x;
-  background-color: ${COLORS.primary};
+  background-color: ${({ $background }) => $background ?? COLORS.primary};
 `;
 
 /* Dim layer only — sibling to images so opacity fades independently */
@@ -228,11 +235,12 @@ export const OverlayDim = styled.div<{
   $exiting?: boolean;
   $exitDurationMs?: number;
   $opaque?: boolean;
+  $background?: string;
 }>`
   position: absolute;
   inset: 0;
-  background: ${({ $opaque }) =>
-    $opaque ? COLORS.primary : 'rgba(0, 0, 0, 0.78)'};
+  background: ${({ $opaque, $background }) =>
+    $opaque ? $background ?? COLORS.primary : 'rgba(0, 0, 0, 0.78)'};
   cursor: pointer;
   animation-name: ${({ $exiting }) => ($exiting ? fadeOut : fadeInOpacity)};
   animation-duration: ${({ $exiting, $exitDurationMs }) =>
@@ -341,6 +349,7 @@ export const OverlaySlideImage = styled.img<{ $mobile?: boolean }>`
 export const OverlayCloseButton = styled.button<{
   $exiting?: boolean;
   $mobile?: boolean;
+  $color?: string;
 }>`
   position: absolute;
   right: ${({ $mobile }) => ($mobile ? '0.75rem' : '1.25rem')};
@@ -355,7 +364,7 @@ export const OverlayCloseButton = styled.button<{
   align-items: center;
   justify-content: center;
   background: transparent;
-  color: ${COLORS.secondary};
+  color: ${({ $color }) => $color ?? COLORS.secondary};
   font-family: 'Helvetica Neue Bold', sans-serif;
   /* Mobile: match burger control (~2.25rem); desktop keeps large bottom × */
   font-size: ${({ $mobile }) =>
@@ -377,7 +386,7 @@ export const OverlayCloseButton = styled.button<{
   }
 `;
 
-export const OverlayCounter = styled.p<{ $exiting?: boolean }>`
+export const OverlayCounter = styled.p<{ $exiting?: boolean; $color?: string }>`
   position: absolute;
   right: 0.75rem;
   bottom: 0.75rem;
@@ -388,7 +397,7 @@ export const OverlayCounter = styled.p<{ $exiting?: boolean }>`
   font-weight: bold;
   line-height: 1;
   letter-spacing: 0.02em;
-  color: ${COLORS.secondary};
+  color: ${({ $color }) => $color ?? COLORS.secondary};
   pointer-events: none;
   opacity: ${({ $exiting }) => ($exiting ? 0 : 1)};
   transition: opacity 0.45s ease;
