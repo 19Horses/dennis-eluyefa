@@ -244,7 +244,9 @@ export default function Project() {
             </MobileCloseButton>
             <ProjectMeta>
               <ProjectTitle $color={foreground}>{data?.title}</ProjectTitle>
-              <ProjectDate $color={foreground}>{formatDate(data?.date)}</ProjectDate>
+              <ProjectDate $color={foreground}>
+                {formatDate(data?.date)}
+              </ProjectDate>
             </ProjectMeta>
           </MobileGallery>
         ) : null}
