@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { NAV_PROJECT_FADE_MS } from '../../constants';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useMobileProjectColors } from '../../hooks/useMobileProjectColors';
 import { useGetProject } from '../../queries/useGetProjects';
@@ -24,19 +25,25 @@ const EXIT_SLIDE_MS = 450;
 function preloadImage(src: string) {
   return new Promise<void>((resolve) => {
     const image = new Image();
-    const settle = () => resolve();
+    image.decoding = 'async';
 
-    image.onload = settle;
-    image.onerror = settle;
+    const finish = () => {
+      if (typeof image.decode === 'function') {
+        image
+          .decode()
+          .then(() => resolve())
+          .catch(() => resolve());
+        return;
+      }
+      resolve();
+    };
+
+    image.onload = finish;
+    image.onerror = () => resolve();
     image.src = src;
 
-    if (image.complete) {
-      settle();
-      return;
-    }
-
-    if (typeof image.decode === 'function') {
-      image.decode().then(settle).catch(settle);
+    if (image.complete && image.naturalWidth > 0) {
+      finish();
     }
   });
 }
@@ -52,6 +59,7 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
   const { data, isLoading, isError } = useGetProject(slug);
   const [imagesReady, setImagesReady] = useState(false);
   const [exiting, setExiting] = useState(false);
+  const [chromeVisible, setChromeVisible] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -75,7 +83,20 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
     if (scrollerRef.current) {
       scrollerRef.current.scrollLeft = 0;
     }
-  }, [slug]);
+
+    // Desktop keeps the header — only mobile waits for nav fade-out.
+    if (!isMobile) {
+      setChromeVisible(true);
+      return;
+    }
+
+    setChromeVisible(false);
+    const chromeId = window.setTimeout(() => {
+      setChromeVisible(true);
+    }, NAV_PROJECT_FADE_MS);
+
+    return () => window.clearTimeout(chromeId);
+  }, [slug, isMobile]);
 
   // Kill Safari’s vertical rubber-band while the mobile project overlay is open.
   useEffect(() => {
@@ -216,6 +237,7 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
                       srcSet={srcSet}
                       alt={data?.title ?? ''}
                       loading="eager"
+                      decoding="async"
                       draggable={false}
                     />
                   )}
@@ -229,6 +251,7 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
       <OverlayCloseButton
         type="button"
         $exiting={exiting}
+        $reveal={chromeVisible}
         $mobile={isMobile}
         $color={isMobile ? foreground : undefined}
         aria-label="Close project"
@@ -241,7 +264,11 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
       </OverlayCloseButton>
 
       {isMobile && count > 0 ? (
-        <OverlayCounter $exiting={exiting} $color={foreground}>
+        <OverlayCounter
+          $exiting={exiting}
+          $reveal={chromeVisible}
+          $color={foreground}
+        >
           {currentIndex + 1}/{count}
         </OverlayCounter>
       ) : null}

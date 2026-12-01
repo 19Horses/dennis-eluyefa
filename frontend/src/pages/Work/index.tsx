@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { Loading } from '../../components/Loading';
 import { useCircleCursor } from '../../hooks/useCircleCursor';
 import { useIsMobile } from '../../hooks/useIsMobile';
-import { COLORS } from '../../constants';
+import { COLORS, PAGE_BG_TRANSITION_MS } from '../../constants';
 import { useGetSiteSettings } from '../../queries/useGetSiteSettings';
 import { useGetProjects, type ProjectType } from '../../queries/useGetProjects';
 import {
@@ -12,8 +12,10 @@ import {
   IMAGE_WIDTHS,
 } from '../../sanityImage';
 import {
+  animateScrollTo,
   animateScrollToTop,
   DEFAULT_MOBILE_PROJECT_BACKGROUND,
+  getScrollTopToCenterCard,
   type ScrollToTopHandle,
 } from '../../utils';
 import { ProjectOverlay } from './ProjectOverlay';
@@ -36,13 +38,18 @@ function prefetchProjectGallery(project: ProjectType) {
   const firstImages = project.images?.slice(0, 2) ?? [];
 
   firstImages.forEach((image) => {
-    const src = getSanityImageUrl(image, GALLERY_IMAGE_OPTIONS);
-    if (!src || prefetchedGalleryUrls.has(src)) return;
+    [1, 2].forEach((dpr) => {
+      const src = getSanityImageUrl(image, {
+        ...GALLERY_IMAGE_OPTIONS,
+        width: Math.round(IMAGE_WIDTHS.gallery * dpr),
+      });
+      if (!src || prefetchedGalleryUrls.has(src)) return;
 
-    prefetchedGalleryUrls.add(src);
-    const preload = new Image();
-    preload.decoding = 'async';
-    preload.src = src;
+      prefetchedGalleryUrls.add(src);
+      const preload = new Image();
+      preload.decoding = 'async';
+      preload.src = src;
+    });
   });
 }
 
@@ -68,6 +75,8 @@ function Work() {
   );
   const [isHovering, setIsHovering] = useState(false);
   const [isPressed, setIsPressed] = useState(false);
+  /** After tiles exit, ease to black before routing to the project page. */
+  const [bridgeBlack, setBridgeBlack] = useState(false);
 
   useCircleCursor(!isMobile && isHovering, isPressed);
 
@@ -130,6 +139,7 @@ function Work() {
     exitingRef.current = false;
     setExitingSlug(null);
     setExitPhase(null);
+    setBridgeBlack(false);
   }, []);
 
   const closeOverlay = useCallback(() => {
@@ -141,41 +151,71 @@ function Work() {
   }, [resetExitAnimation, searchParams, setSearchParams]);
 
   const openProject = useCallback(
-    (slug: string) => {
+    (slug: string, card: HTMLElement) => {
       if (exitingRef.current) return;
       exitingRef.current = true;
 
       const startExitFade = () => {
         if (!exitingRef.current) return;
 
+        // Others fade out, clicked tile holds — then scroll / navigate.
         setExitingSlug(slug);
         setExitPhase('others');
 
-        const fadeSelectedId = window.setTimeout(() => {
+        const expandHoldId = window.setTimeout(() => {
           setExitPhase('selected');
+
+          const afterExpandId = window.setTimeout(() => {
+            if (isMobile) {
+              const next = new URLSearchParams(searchParams);
+              next.set(PROJECT_QUERY_KEY, slug);
+              setSearchParams(next, { replace: false });
+              return;
+            }
+
+            const finishToProject = () => {
+              setBridgeBlack(true);
+              const navId = window.setTimeout(() => {
+                navigate(`/work/${slug}`, {
+                  state: { projectBgFrom: COLORS.primary },
+                });
+              }, PAGE_BG_TRANSITION_MS);
+              exitTimersRef.current = [navId];
+            };
+
+            // After exit: scroll header into view, then leave.
+            const layoutScroller = document.querySelector<HTMLElement>(
+              '[data-layout-scroll]'
+            );
+            if (layoutScroller && layoutScroller.scrollTop > 1) {
+              const handle = animateScrollToTop(layoutScroller);
+              scrollToTopRef.current = handle;
+              void handle.promise.then(() => {
+                scrollToTopRef.current = null;
+                if (!exitingRef.current) return;
+                finishToProject();
+              });
+              return;
+            }
+
+            finishToProject();
+          }, WORK_EXIT_MS);
+
+          exitTimersRef.current.push(afterExpandId);
         }, WORK_EXIT_MS);
 
-        const finishId = window.setTimeout(() => {
-          if (isMobile) {
-            const next = new URLSearchParams(searchParams);
-            next.set(PROJECT_QUERY_KEY, slug);
-            setSearchParams(next, { replace: false });
-            return;
-          }
-
-          navigate(`/work/${slug}`);
-        }, WORK_EXIT_MS * 2);
-
-        exitTimersRef.current = [fadeSelectedId, finishId];
+        exitTimersRef.current = [expandHoldId];
       };
 
-      // Desktop: scroll header into view first, then run the exit fade.
-      if (!isMobile) {
-        const scroller = document.querySelector<HTMLElement>(
-          '[data-layout-scroll]'
-        );
-        if (scroller && scroller.scrollTop > 1) {
-          const handle = animateScrollToTop(scroller);
+      // Center the clicked row in view before the exit animation.
+      const scroller = isMobile
+        ? containerRef.current
+        : document.querySelector<HTMLElement>('[data-layout-scroll]');
+
+      if (scroller) {
+        const targetTop = getScrollTopToCenterCard(card, scroller);
+        if (Math.abs(scroller.scrollTop - targetTop) > 1) {
+          const handle = animateScrollTo(scroller, targetTop);
           scrollToTopRef.current = handle;
           void handle.promise.then(() => {
             scrollToTopRef.current = null;
@@ -198,9 +238,12 @@ function Work() {
     return <p>Error!</p>;
   }
 
-  // Ease into the project background while cards exit / overlay opens.
-  const background =
-    exitingSlug || overlayOpen ? projectBackground : workBackground;
+  // Keep work bg through tile exit; black bridge, then Layout eases to CMS bg.
+  const background = bridgeBlack
+    ? COLORS.primary
+    : overlayOpen
+    ? projectBackground
+    : workBackground;
 
   return (
     <WorkWrapper $fadeBottom={fadeBottom} $background={background}>
@@ -215,7 +258,7 @@ function Work() {
         onMouseDown={() => setIsPressed(true)}
         onMouseUp={() => setIsPressed(false)}
       >
-        {data?.map((project, index) => {
+        {data?.map((project) => {
           const slug = project.slug.current;
           const exitKeep = exitingSlug === slug && exitPhase === 'others';
           const exitSelected = exitingSlug === slug && exitPhase === 'selected';
@@ -224,13 +267,12 @@ function Work() {
           return (
             <ProjectCard
               key={project._id}
-              $index={index}
               $exitHide={exitHide}
               $exitKeep={exitKeep}
               $exitSelected={exitSelected}
-              onMouseEnter={() => prefetchProjectGallery(project)}
+              onPointerEnter={() => prefetchProjectGallery(project)}
               onFocus={() => prefetchProjectGallery(project)}
-              onClick={() => openProject(slug)}
+              onClick={(event) => openProject(slug, event.currentTarget)}
             >
               <ProjectImage
                 src={getSanityImageUrl(project.images[0], GRID_IMAGE_OPTIONS)}
@@ -239,7 +281,9 @@ function Work() {
                   GRID_IMAGE_OPTIONS
                 )}
                 alt={project.title}
-                loading="lazy"
+                loading="eager"
+                decoding="async"
+                draggable={false}
               />
               <ProjectTitle>{project.title}</ProjectTitle>
             </ProjectCard>

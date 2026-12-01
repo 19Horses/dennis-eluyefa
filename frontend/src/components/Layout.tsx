@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useSearchParams } from 'react-router';
 import { styled } from 'styled-components';
-import { COLORS } from '../constants';
+import { COLORS, PAGE_BG_TRANSITION_MS } from '../constants';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useGetSiteSettings } from '../queries/useGetSiteSettings';
 import {
@@ -11,7 +11,13 @@ import {
 import Footer from './Footer';
 import Nav from './Nav';
 
-const PAGE_BG_TRANSITION = 'background-color 0.55s ease';
+const PAGE_BG_TRANSITION = `background-color ${
+  PAGE_BG_TRANSITION_MS / 1000
+}s ease`;
+
+type LocationBgState = {
+  projectBgFrom?: string;
+};
 
 const LayoutContainer = styled.div<{
   $lockScroll: boolean;
@@ -46,6 +52,7 @@ const LayoutContainer = styled.div<{
 const PageViewport = styled.div<{
   $isLanding: boolean;
   $pageScroll: boolean;
+  $background: string;
 }>`
   position: relative;
   flex: ${({ $pageScroll }) => ($pageScroll ? '0 0 auto' : '0 0 100dvh')};
@@ -57,9 +64,9 @@ const PageViewport = styled.div<{
   display: flex;
   flex-direction: column;
   overflow: ${({ $pageScroll }) => ($pageScroll ? 'visible' : 'hidden')};
-  background-color: ${({ $isLanding }) =>
-    $isLanding ? COLORS.primary : COLORS.secondary};
-  transition: background-color 0.45s ease;
+  background-color: ${({ $isLanding, $background }) =>
+    $isLanding ? COLORS.primary : $background};
+  transition: ${PAGE_BG_TRANSITION};
   box-sizing: border-box;
   scroll-snap-align: ${({ $pageScroll }) => ($pageScroll ? 'none' : 'start')};
   scroll-snap-stop: ${({ $pageScroll }) => ($pageScroll ? 'normal' : 'always')};
@@ -121,6 +128,7 @@ const Layout = () => {
   const isMobile = useIsMobile();
   const { data: settings } = useGetSiteSettings();
   const layoutScrollRef = useRef<HTMLDivElement>(null);
+  const animatedProjectPathRef = useRef<string | null>(null);
   const isLanding = location.pathname === '/' && !isMobile;
   const lockContactMobileScroll = isMobile && location.pathname === '/contact';
   // Desktop work: one continuous page scroll (nav + grid + footer).
@@ -132,8 +140,11 @@ const Layout = () => {
   const isWorkIndex = location.pathname === '/work';
   const isProjectRoute =
     location.pathname.startsWith('/work/') && location.pathname !== '/work';
+  const isDesktopProject = isProjectRoute && !isMobile;
   const mobileProjectOpen =
     isMobile && isWorkIndex && Boolean(searchParams.get('project'));
+
+  const [contentBackground, setContentBackground] = useState(COLORS.primary);
 
   // Deep-linked project pages: ensure header is visible with the same timing.
   useEffect(() => {
@@ -144,12 +155,53 @@ const Layout = () => {
     return cancel;
   }, [isProjectRoute, location.pathname, isMobile]);
 
-  let contentBackground = COLORS.primary;
-  if (isWorkIndex && !mobileProjectOpen) {
-    contentBackground = workBg;
-  } else if (mobileProjectOpen || (isMobile && isProjectRoute)) {
-    contentBackground = mobileProjectBg;
-  }
+  // Keep shell bg in sync; desktop project eases black → backend work colour.
+  useEffect(() => {
+    if (isWorkIndex && !mobileProjectOpen) {
+      animatedProjectPathRef.current = null;
+      setContentBackground(workBg);
+      return;
+    }
+
+    if (mobileProjectOpen || (isMobile && isProjectRoute)) {
+      animatedProjectPathRef.current = null;
+      setContentBackground(mobileProjectBg);
+      return;
+    }
+
+    if (isDesktopProject) {
+      if (animatedProjectPathRef.current === location.pathname) {
+        setContentBackground(workBg);
+        return;
+      }
+
+      animatedProjectPathRef.current = location.pathname;
+      const from =
+        (location.state as LocationBgState | null)?.projectBgFrom ??
+        COLORS.primary;
+      setContentBackground(from);
+
+      const raf = window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          setContentBackground(workBg);
+        });
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
+
+    animatedProjectPathRef.current = null;
+    setContentBackground(COLORS.primary);
+  }, [
+    isWorkIndex,
+    mobileProjectOpen,
+    isMobile,
+    isProjectRoute,
+    isDesktopProject,
+    location.pathname,
+    location.state,
+    workBg,
+    mobileProjectBg,
+  ]);
 
   return (
     <LayoutContainer
@@ -158,7 +210,11 @@ const Layout = () => {
       $lockScroll={lockContactMobileScroll}
       $pageScroll={isWorkPageScroll}
     >
-      <PageViewport $isLanding={isLanding} $pageScroll={isWorkPageScroll}>
+      <PageViewport
+        $isLanding={isLanding}
+        $pageScroll={isWorkPageScroll}
+        $background={contentBackground}
+      >
         <Nav onLanding={isLanding} />
         {isLanding ? (
           <LandingContent>

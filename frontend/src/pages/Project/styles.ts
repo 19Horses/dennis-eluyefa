@@ -161,7 +161,8 @@ export const MobileSlide = styled.div<{ $index: number; $reveal: boolean }>`
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  padding: 3rem 0.25rem 2.25rem;
+  padding: calc(3rem + env(safe-area-inset-top, 0px)) 0.25rem
+    calc(2.75rem + env(safe-area-inset-bottom, 0px));
   opacity: 0;
   animation: ${({ $reveal }) => ($reveal ? fadeIn : 'none')};
   animation-duration: 0.65s;
@@ -187,10 +188,13 @@ export const MobileSlideImage = styled.img`
   -webkit-user-drag: none;
 `;
 
-export const MobileCloseButton = styled.button<{ $color?: string }>`
+export const MobileCloseButton = styled.button<{
+  $color?: string;
+  $reveal?: boolean;
+}>`
   position: absolute;
-  top: 0.85rem;
-  right: 0.85rem;
+  top: calc(0.85rem + env(safe-area-inset-top, 0px));
+  right: max(0.85rem, env(safe-area-inset-right, 0px));
   z-index: 2;
   width: 2.5rem;
   height: 2.5rem;
@@ -202,6 +206,9 @@ export const MobileCloseButton = styled.button<{ $color?: string }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  opacity: ${({ $reveal }) => ($reveal ? 1 : 0)};
+  pointer-events: ${({ $reveal }) => ($reveal ? 'auto' : 'none')};
+  transition: opacity 0.45s ease;
 
   &:focus-visible {
     outline: 2px solid ${COLORS.tertiary};
@@ -235,10 +242,10 @@ export const MobileCloseIcon = styled.span`
   }
 `;
 
-export const MobileCounter = styled.p<{ $color?: string }>`
-  position: absolute;
-  right: 1rem;
-  bottom: 1rem;
+export const MobileCounter = styled.p<{ $color?: string; $reveal?: boolean }>`
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right, 0px));
+  bottom: max(1rem, env(safe-area-inset-bottom, 0px));
   z-index: 2;
   margin: 0;
   font-family: 'Helvetica Neue Bold', sans-serif;
@@ -247,6 +254,8 @@ export const MobileCounter = styled.p<{ $color?: string }>`
   letter-spacing: 0.02em;
   color: ${({ $color }) => $color ?? COLORS.secondary};
   pointer-events: none;
+  opacity: ${({ $reveal }) => ($reveal ? 1 : 0)};
+  transition: opacity 0.45s ease;
 
   &::selection {
     background-color: ${COLORS.secondary};
