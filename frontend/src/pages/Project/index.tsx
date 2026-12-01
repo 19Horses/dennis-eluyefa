@@ -71,6 +71,7 @@ export default function Project() {
   useEffect(() => {
     setCurrentIndex(0);
     setImagesReady(false);
+    setIsHovering(false);
     if (scrollerRef.current) {
       scrollerRef.current.scrollLeft = 0;
     }
@@ -309,6 +310,7 @@ export default function Project() {
       <DesktopScroller
         ref={desktopScrollerRef}
         onMouseEnter={() => setIsHovering(true)}
+        onMouseMove={() => setIsHovering(true)}
         onMouseLeave={() => setIsHovering(false)}
         aria-label={`${data?.title ?? 'Project'} images`}
       >

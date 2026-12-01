@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Loading } from '../../components/Loading';
+import { useCircleCursor } from '../../hooks/useCircleCursor';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { COLORS } from '../../constants';
 import { useGetSiteSettings } from '../../queries/useGetSiteSettings';
@@ -10,6 +11,11 @@ import {
   getSanityImageUrl,
   IMAGE_WIDTHS,
 } from '../../sanityImage';
+import {
+  animateScrollToTop,
+  DEFAULT_MOBILE_PROJECT_BACKGROUND,
+  type ScrollToTopHandle,
+} from '../../utils';
 import { ProjectOverlay } from './ProjectOverlay';
 import {
   ProjectCard,
@@ -46,20 +52,29 @@ function Work() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data, isLoading, isError } = useGetProjects();
   const { data: settings } = useGetSiteSettings();
-  const background = settings?.workBackground || COLORS.primary;
+  const workBackground = settings?.workBackground || COLORS.primary;
+  const projectBackground = isMobile
+    ? settings?.mobileProjectBackground || DEFAULT_MOBILE_PROJECT_BACKGROUND
+    : COLORS.primary;
   const containerRef = useRef<HTMLDivElement>(null);
   const exitingRef = useRef(false);
   const exitTimersRef = useRef<number[]>([]);
+  const scrollToTopRef = useRef<ScrollToTopHandle | null>(null);
   const [fadeBottom, setFadeBottom] = useState(0);
   const [exitingSlug, setExitingSlug] = useState<string | null>(null);
   /** `others` = fade siblings; `selected` = then fade the chosen card */
   const [exitPhase, setExitPhase] = useState<'others' | 'selected' | null>(
     null
   );
+  const [isHovering, setIsHovering] = useState(false);
+  const [isPressed, setIsPressed] = useState(false);
+
+  useCircleCursor(!isMobile && isHovering, isPressed);
 
   useEffect(
     () => () => {
       exitTimersRef.current.forEach((id) => window.clearTimeout(id));
+      scrollToTopRef.current?.cancel();
     },
     []
   );
@@ -110,6 +125,8 @@ function Work() {
   const resetExitAnimation = useCallback(() => {
     exitTimersRef.current.forEach((id) => window.clearTimeout(id));
     exitTimersRef.current = [];
+    scrollToTopRef.current?.cancel();
+    scrollToTopRef.current = null;
     exitingRef.current = false;
     setExitingSlug(null);
     setExitPhase(null);
@@ -127,25 +144,48 @@ function Work() {
     (slug: string) => {
       if (exitingRef.current) return;
       exitingRef.current = true;
-      setExitingSlug(slug);
-      setExitPhase('others');
 
-      const fadeSelectedId = window.setTimeout(() => {
-        setExitPhase('selected');
-      }, WORK_EXIT_MS);
+      const startExitFade = () => {
+        if (!exitingRef.current) return;
 
-      const finishId = window.setTimeout(() => {
-        if (isMobile) {
-          const next = new URLSearchParams(searchParams);
-          next.set(PROJECT_QUERY_KEY, slug);
-          setSearchParams(next, { replace: false });
+        setExitingSlug(slug);
+        setExitPhase('others');
+
+        const fadeSelectedId = window.setTimeout(() => {
+          setExitPhase('selected');
+        }, WORK_EXIT_MS);
+
+        const finishId = window.setTimeout(() => {
+          if (isMobile) {
+            const next = new URLSearchParams(searchParams);
+            next.set(PROJECT_QUERY_KEY, slug);
+            setSearchParams(next, { replace: false });
+            return;
+          }
+
+          navigate(`/work/${slug}`);
+        }, WORK_EXIT_MS * 2);
+
+        exitTimersRef.current = [fadeSelectedId, finishId];
+      };
+
+      // Desktop: scroll header into view first, then run the exit fade.
+      if (!isMobile) {
+        const scroller = document.querySelector<HTMLElement>(
+          '[data-layout-scroll]'
+        );
+        if (scroller && scroller.scrollTop > 1) {
+          const handle = animateScrollToTop(scroller);
+          scrollToTopRef.current = handle;
+          void handle.promise.then(() => {
+            scrollToTopRef.current = null;
+            startExitFade();
+          });
           return;
         }
+      }
 
-        navigate(`/work/${slug}`);
-      }, WORK_EXIT_MS * 2);
-
-      exitTimersRef.current = [fadeSelectedId, finishId];
+      startExitFade();
     },
     [isMobile, navigate, searchParams, setSearchParams]
   );
@@ -158,9 +198,23 @@ function Work() {
     return <p>Error!</p>;
   }
 
+  // Ease into the project background while cards exit / overlay opens.
+  const background =
+    exitingSlug || overlayOpen ? projectBackground : workBackground;
+
   return (
     <WorkWrapper $fadeBottom={fadeBottom} $background={background}>
-      <WorkContainer ref={containerRef}>
+      <WorkContainer
+        ref={containerRef}
+        onMouseEnter={() => setIsHovering(true)}
+        onMouseMove={() => setIsHovering(true)}
+        onMouseLeave={() => {
+          setIsHovering(false);
+          setIsPressed(false);
+        }}
+        onMouseDown={() => setIsPressed(true)}
+        onMouseUp={() => setIsPressed(false)}
+      >
         {data?.map((project, index) => {
           const slug = project.slug.current;
           const exitKeep = exitingSlug === slug && exitPhase === 'others';
