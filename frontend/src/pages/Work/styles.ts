@@ -1,5 +1,5 @@
 import { css, styled } from 'styled-components';
-import { COLORS } from '../../constants';
+import { COLORS, PAGE_BG_TRANSITION_MS } from '../../constants';
 import {
   fadeIn,
   fadeInOpacity,
@@ -16,7 +16,7 @@ export const WorkWrapper = styled.div<{
 }>`
   position: relative;
   background-color: ${({ $background }) => $background};
-  transition: background-color 0.55s ease;
+  transition: background-color ${PAGE_BG_TRANSITION_MS / 1000}s ease;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -43,7 +43,6 @@ export const WorkWrapper = styled.div<{
   @media (min-width: 769px) {
     height: auto;
     overflow: visible;
-    cursor: none;
 
     &::after {
       display: none;
@@ -80,7 +79,6 @@ export const WorkContainer = styled.div`
   @media (min-width: 769px) {
     height: auto;
     overflow: visible;
-    cursor: none;
   }
 
   &::-webkit-scrollbar {
@@ -109,10 +107,7 @@ export const ProjectTitle = styled.p`
   padding: 0;
   text-align: center;
   cursor: pointer;
-
-  @media (min-width: 769px) {
-    cursor: none;
-  }
+  pointer-events: none;
 
   @media (max-width: 768px) {
     font-size: 1.1rem;
@@ -135,10 +130,9 @@ export const ProjectImage = styled.img`
   transition: transform 0.4s ease;
   display: block;
   cursor: pointer;
-
-  @media (min-width: 769px) {
-    cursor: none;
-  }
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
 
   &::selection {
     background-color: transparent;
@@ -146,7 +140,6 @@ export const ProjectImage = styled.img`
 `;
 
 export const ProjectCard = styled.div<{
-  $index?: number;
   $exitHide?: boolean;
   $exitKeep?: boolean;
   $exitSelected?: boolean;
@@ -155,13 +148,11 @@ export const ProjectCard = styled.div<{
   aspect-ratio: 4 / 5;
   cursor: pointer;
   position: relative;
-
-  @media (min-width: 769px) {
-    cursor: none;
-  }
+  /* Avoid iOS double-tap-zoom delay eating the first tap */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   opacity: 0;
   animation: ${fadeIn} 0.6s ease forwards;
-  animation-delay: ${(props) => (props.$index ?? 0) * 0.1}s;
 
   ${({ $exitHide }) =>
     $exitHide &&
@@ -173,34 +164,18 @@ export const ProjectCard = styled.div<{
   ${({ $exitKeep, $exitSelected }) =>
     ($exitKeep || $exitSelected) &&
     css`
+      animation: none;
+      opacity: 1;
       pointer-events: none;
-      z-index: 2;
+      z-index: 3;
 
       &::before {
         background-color: rgba(0, 0, 0, 0.5);
       }
 
-      ${ProjectImage} {
-        /* Hold a mild scale so the card doesn’t grow while fading out */
-        transform: scale(0.98);
-      }
-
       ${ProjectTitle} {
         opacity: 1;
       }
-    `}
-
-  ${({ $exitKeep }) =>
-    $exitKeep &&
-    css`
-      animation: none;
-      opacity: 1;
-    `}
-
-  ${({ $exitSelected }) =>
-    $exitSelected &&
-    css`
-      animation: ${fadeOut} ${WORK_EXIT_MS / 1000}s ease forwards;
     `}
 
   &::before {
@@ -216,17 +191,20 @@ export const ProjectCard = styled.div<{
     pointer-events: none;
   }
 
-  &:hover {
-    &::before {
-      background-color: rgba(0, 0, 0, 0.5);
-    }
+  /* Hover-only devices — sticky :hover on touch steals the first tap */
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      &::before {
+        background-color: rgba(0, 0, 0, 0.5);
+      }
 
-    ${ProjectImage} {
-      transform: scale(0.95);
-    }
+      ${ProjectImage} {
+        transform: scale(0.95);
+      }
 
-    ${ProjectTitle} {
-      opacity: 1;
+      ${ProjectTitle} {
+        opacity: 1;
+      }
     }
   }
 `;
@@ -328,7 +306,10 @@ export const OverlaySlide = styled.div<{
   align-items: ${({ $mobile }) => ($mobile ? 'center' : 'stretch')};
   justify-content: ${({ $mobile }) => ($mobile ? 'center' : 'flex-start')};
   box-sizing: border-box;
-  padding: ${({ $mobile }) => ($mobile ? '3rem 0.25rem 2.25rem' : '0')};
+  padding: ${({ $mobile }) =>
+    $mobile
+      ? 'calc(3rem + env(safe-area-inset-top, 0px)) 0.25rem calc(2.75rem + env(safe-area-inset-bottom, 0px))'
+      : '0'};
   scroll-snap-align: ${({ $mobile }) => ($mobile ? 'center' : 'none')};
   scroll-snap-stop: ${({ $mobile }) => ($mobile ? 'always' : 'normal')};
   opacity: ${({ $exiting }) => ($exiting ? 1 : 0)};
@@ -365,12 +346,15 @@ export const OverlaySlideImage = styled.img<{ $mobile?: boolean }>`
 
 export const OverlayCloseButton = styled.button<{
   $exiting?: boolean;
+  $reveal?: boolean;
   $mobile?: boolean;
   $color?: string;
 }>`
   position: absolute;
-  right: ${({ $mobile }) => ($mobile ? '0.75rem' : '1.25rem')};
-  top: ${({ $mobile }) => ($mobile ? '0.65rem' : 'auto')};
+  right: ${({ $mobile }) =>
+    $mobile ? 'max(0.75rem, env(safe-area-inset-right, 0px))' : '1.25rem'};
+  top: ${({ $mobile }) =>
+    $mobile ? 'calc(0.65rem + env(safe-area-inset-top, 0px))' : 'auto'};
   bottom: ${({ $mobile }) => ($mobile ? 'auto' : '0.85rem')};
   z-index: 5;
   border: 0;
@@ -389,11 +373,13 @@ export const OverlayCloseButton = styled.button<{
   font-weight: bold;
   line-height: 1;
   cursor: pointer;
-  opacity: ${({ $exiting }) => ($exiting ? 0 : 1)};
+  opacity: ${({ $exiting, $reveal }) => ($exiting || !$reveal ? 0 : 1)};
+  pointer-events: ${({ $exiting, $reveal }) =>
+    $exiting || !$reveal ? 'none' : 'auto'};
   transition: opacity 0.45s ease;
 
   &:hover {
-    opacity: ${({ $exiting }) => ($exiting ? 0 : 0.7)};
+    opacity: ${({ $exiting, $reveal }) => ($exiting || !$reveal ? 0 : 0.7)};
   }
 
   &:focus-visible {
@@ -403,10 +389,14 @@ export const OverlayCloseButton = styled.button<{
   }
 `;
 
-export const OverlayCounter = styled.p<{ $exiting?: boolean; $color?: string }>`
-  position: absolute;
-  right: 0.75rem;
-  bottom: 0.75rem;
+export const OverlayCounter = styled.p<{
+  $exiting?: boolean;
+  $reveal?: boolean;
+  $color?: string;
+}>`
+  position: fixed;
+  right: max(0.75rem, env(safe-area-inset-right, 0px));
+  bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
   z-index: 5;
   margin: 0;
   font-family: 'Helvetica Neue Bold', sans-serif;
@@ -416,7 +406,7 @@ export const OverlayCounter = styled.p<{ $exiting?: boolean; $color?: string }>`
   letter-spacing: 0.02em;
   color: ${({ $color }) => $color ?? COLORS.secondary};
   pointer-events: none;
-  opacity: ${({ $exiting }) => ($exiting ? 0 : 1)};
+  opacity: ${({ $exiting, $reveal }) => ($exiting || !$reveal ? 0 : 1)};
   transition: opacity 0.45s ease;
 
   &::selection {

@@ -1,9 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Loading } from '../../components/Loading';
-import { useCircleCursor } from '../../hooks/useCircleCursor';
 import { useIsMobile } from '../../hooks/useIsMobile';
-import { COLORS } from '../../constants';
+import { COLORS, PAGE_BG_TRANSITION_MS } from '../../constants';
 import { useGetSiteSettings } from '../../queries/useGetSiteSettings';
 import { useGetProjects, type ProjectType } from '../../queries/useGetProjects';
 import {
@@ -12,8 +17,10 @@ import {
   IMAGE_WIDTHS,
 } from '../../sanityImage';
 import {
+  animateScrollTo,
   animateScrollToTop,
   DEFAULT_MOBILE_PROJECT_BACKGROUND,
+  getScrollTopToCenterCard,
   type ScrollToTopHandle,
 } from '../../utils';
 import { ProjectOverlay } from './ProjectOverlay';
@@ -29,20 +36,56 @@ import {
 const GRID_IMAGE_OPTIONS = { width: IMAGE_WIDTHS.grid };
 const GALLERY_IMAGE_OPTIONS = { width: IMAGE_WIDTHS.gallery };
 const PROJECT_QUERY_KEY = 'project';
+const WORK_RETURN_SLUG_KEY = 'work:return-slug';
 
 const prefetchedGalleryUrls = new Set<string>();
+
+/** In-memory + sessionStorage so Strict Mode remounts don’t lose the slug. */
+let pendingReturnSlug: string | null = null;
+
+function saveWorkReturnSlug(slug: string) {
+  pendingReturnSlug = slug;
+  try {
+    sessionStorage.setItem(WORK_RETURN_SLUG_KEY, slug);
+  } catch {
+    // Private mode / blocked storage — memory ref still works in-session.
+  }
+}
+
+function peekWorkReturnSlug(): string | null {
+  if (pendingReturnSlug) return pendingReturnSlug;
+  try {
+    return sessionStorage.getItem(WORK_RETURN_SLUG_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function clearWorkReturnSlug() {
+  pendingReturnSlug = null;
+  try {
+    sessionStorage.removeItem(WORK_RETURN_SLUG_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 function prefetchProjectGallery(project: ProjectType) {
   const firstImages = project.images?.slice(0, 2) ?? [];
 
   firstImages.forEach((image) => {
-    const src = getSanityImageUrl(image, GALLERY_IMAGE_OPTIONS);
-    if (!src || prefetchedGalleryUrls.has(src)) return;
+    [1, 2].forEach((dpr) => {
+      const src = getSanityImageUrl(image, {
+        ...GALLERY_IMAGE_OPTIONS,
+        width: Math.round(IMAGE_WIDTHS.gallery * dpr),
+      });
+      if (!src || prefetchedGalleryUrls.has(src)) return;
 
-    prefetchedGalleryUrls.add(src);
-    const preload = new Image();
-    preload.decoding = 'async';
-    preload.src = src;
+      prefetchedGalleryUrls.add(src);
+      const preload = new Image();
+      preload.decoding = 'async';
+      preload.src = src;
+    });
   });
 }
 
@@ -66,10 +109,8 @@ function Work() {
   const [exitPhase, setExitPhase] = useState<'others' | 'selected' | null>(
     null
   );
-  const [isHovering, setIsHovering] = useState(false);
-  const [isPressed, setIsPressed] = useState(false);
-
-  useCircleCursor(!isMobile && isHovering, isPressed);
+  /** After tiles exit, ease to black before routing to the project page. */
+  const [bridgeBlack, setBridgeBlack] = useState(false);
 
   useEffect(
     () => () => {
@@ -82,6 +123,55 @@ function Work() {
   const activeSlug = searchParams.get(PROJECT_QUERY_KEY);
   // Mobile keeps the in-place overlay; desktop always uses the project page.
   const overlayOpen = isMobile && Boolean(activeSlug);
+
+  // Restore the last opened project’s row into view when returning to Work.
+  useLayoutEffect(() => {
+    if (isLoading || !data || overlayOpen) return;
+
+    const returnSlug = peekWorkReturnSlug();
+    if (!returnSlug) return;
+
+    let cancelled = false;
+    let retryId = 0;
+
+    const restore = () => {
+      if (cancelled) return false;
+
+      const grid = containerRef.current;
+      if (!grid) return false;
+
+      const card = Array.from(grid.children).find(
+        (el): el is HTMLElement =>
+          el instanceof HTMLElement && el.dataset.projectSlug === returnSlug
+      );
+      if (!card) return false;
+
+      const scroller = isMobile
+        ? grid
+        : document.querySelector<HTMLElement>('[data-layout-scroll]');
+      if (!scroller) return false;
+
+      scroller.scrollTop = getScrollTopToCenterCard(card, scroller);
+      clearWorkReturnSlug();
+      return true;
+    };
+
+    // Wait for layout paint; retry once if the card isn’t ready yet.
+    const frame = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (restore()) return;
+        retryId = window.setTimeout(() => {
+          restore();
+        }, 100);
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(retryId);
+    };
+  }, [data, isLoading, isMobile, overlayOpen]);
 
   const updateFade = useCallback(() => {
     // Desktop work scrolls the page; bottom fade is mobile-only.
@@ -130,6 +220,7 @@ function Work() {
     exitingRef.current = false;
     setExitingSlug(null);
     setExitPhase(null);
+    setBridgeBlack(false);
   }, []);
 
   const closeOverlay = useCallback(() => {
@@ -141,47 +232,93 @@ function Work() {
   }, [resetExitAnimation, searchParams, setSearchParams]);
 
   const openProject = useCallback(
-    (slug: string) => {
+    (slug: string, card: HTMLElement) => {
       if (exitingRef.current) return;
       exitingRef.current = true;
+      saveWorkReturnSlug(slug);
+
+      const grid = containerRef.current;
+      const firstCard = grid?.firstElementChild as HTMLElement | null;
+      const isTopRow =
+        Boolean(firstCard) &&
+        Math.abs(card.offsetTop - firstCard!.offsetTop) < 2;
 
       const startExitFade = () => {
         if (!exitingRef.current) return;
 
+        // Others fade out, clicked tile holds — then scroll / navigate.
         setExitingSlug(slug);
         setExitPhase('others');
 
-        const fadeSelectedId = window.setTimeout(() => {
+        const expandHoldId = window.setTimeout(() => {
           setExitPhase('selected');
+
+          const afterExpandId = window.setTimeout(() => {
+            if (isMobile) {
+              const next = new URLSearchParams(searchParams);
+              next.set(PROJECT_QUERY_KEY, slug);
+              setSearchParams(next, { replace: false });
+              return;
+            }
+
+            const finishToProject = () => {
+              setBridgeBlack(true);
+              const navId = window.setTimeout(() => {
+                navigate(`/work/${slug}`, {
+                  state: { projectBgFrom: COLORS.primary },
+                });
+              }, PAGE_BG_TRANSITION_MS);
+              exitTimersRef.current = [navId];
+            };
+
+            // Top row is already at the header — skip scroll-to-top wait.
+            if (isTopRow) {
+              finishToProject();
+              return;
+            }
+
+            // After exit: scroll header into view, then leave.
+            const layoutScroller = document.querySelector<HTMLElement>(
+              '[data-layout-scroll]'
+            );
+            if (layoutScroller && layoutScroller.scrollTop > 1) {
+              const handle = animateScrollToTop(layoutScroller);
+              scrollToTopRef.current = handle;
+              void handle.promise.then(() => {
+                scrollToTopRef.current = null;
+                if (!exitingRef.current) return;
+                finishToProject();
+              });
+              return;
+            }
+
+            finishToProject();
+          }, WORK_EXIT_MS);
+
+          exitTimersRef.current.push(afterExpandId);
         }, WORK_EXIT_MS);
 
-        const finishId = window.setTimeout(() => {
-          if (isMobile) {
-            const next = new URLSearchParams(searchParams);
-            next.set(PROJECT_QUERY_KEY, slug);
-            setSearchParams(next, { replace: false });
-            return;
-          }
-
-          navigate(`/work/${slug}`);
-        }, WORK_EXIT_MS * 2);
-
-        exitTimersRef.current = [fadeSelectedId, finishId];
+        exitTimersRef.current = [expandHoldId];
       };
 
-      // Desktop: scroll header into view first, then run the exit fade.
-      if (!isMobile) {
-        const scroller = document.querySelector<HTMLElement>(
-          '[data-layout-scroll]'
-        );
-        if (scroller && scroller.scrollTop > 1) {
-          const handle = animateScrollToTop(scroller);
-          scrollToTopRef.current = handle;
-          void handle.promise.then(() => {
-            scrollToTopRef.current = null;
-            startExitFade();
-          });
-          return;
+      // Center the clicked row in view before the exit animation.
+      // Top row stays put — no centering scroll either.
+      if (!isTopRow) {
+        const scroller = isMobile
+          ? containerRef.current
+          : document.querySelector<HTMLElement>('[data-layout-scroll]');
+
+        if (scroller) {
+          const targetTop = getScrollTopToCenterCard(card, scroller);
+          if (Math.abs(scroller.scrollTop - targetTop) > 1) {
+            const handle = animateScrollTo(scroller, targetTop);
+            scrollToTopRef.current = handle;
+            void handle.promise.then(() => {
+              scrollToTopRef.current = null;
+              startExitFade();
+            });
+            return;
+          }
         }
       }
 
@@ -198,24 +335,17 @@ function Work() {
     return <p>Error!</p>;
   }
 
-  // Ease into the project background while cards exit / overlay opens.
-  const background =
-    exitingSlug || overlayOpen ? projectBackground : workBackground;
+  // Keep work bg through tile exit; black bridge, then Layout eases to CMS bg.
+  const background = bridgeBlack
+    ? COLORS.primary
+    : overlayOpen
+    ? projectBackground
+    : workBackground;
 
   return (
     <WorkWrapper $fadeBottom={fadeBottom} $background={background}>
-      <WorkContainer
-        ref={containerRef}
-        onMouseEnter={() => setIsHovering(true)}
-        onMouseMove={() => setIsHovering(true)}
-        onMouseLeave={() => {
-          setIsHovering(false);
-          setIsPressed(false);
-        }}
-        onMouseDown={() => setIsPressed(true)}
-        onMouseUp={() => setIsPressed(false)}
-      >
-        {data?.map((project, index) => {
+      <WorkContainer ref={containerRef}>
+        {data?.map((project) => {
           const slug = project.slug.current;
           const exitKeep = exitingSlug === slug && exitPhase === 'others';
           const exitSelected = exitingSlug === slug && exitPhase === 'selected';
@@ -224,13 +354,13 @@ function Work() {
           return (
             <ProjectCard
               key={project._id}
-              $index={index}
+              data-project-slug={slug}
               $exitHide={exitHide}
               $exitKeep={exitKeep}
               $exitSelected={exitSelected}
-              onMouseEnter={() => prefetchProjectGallery(project)}
+              onPointerEnter={() => prefetchProjectGallery(project)}
               onFocus={() => prefetchProjectGallery(project)}
-              onClick={() => openProject(slug)}
+              onClick={(event) => openProject(slug, event.currentTarget)}
             >
               <ProjectImage
                 src={getSanityImageUrl(project.images[0], GRID_IMAGE_OPTIONS)}
@@ -239,7 +369,9 @@ function Work() {
                   GRID_IMAGE_OPTIONS
                 )}
                 alt={project.title}
-                loading="lazy"
+                loading="eager"
+                decoding="async"
+                draggable={false}
               />
               <ProjectTitle>{project.title}</ProjectTitle>
             </ProjectCard>

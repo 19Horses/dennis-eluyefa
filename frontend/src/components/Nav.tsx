@@ -1,7 +1,7 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { styled } from 'styled-components';
-import { COLORS } from '../constants';
+import { COLORS, NAV_PROJECT_FADE_MS } from '../constants';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { fadeIn, fadeInPreserveOpacity } from '../../styles/animations';
 import logo from '../assets/logo.svg';
@@ -31,7 +31,8 @@ const NavContainer = styled.nav<{ $onLanding: boolean; $hidden: boolean }>`
   z-index: 10;
   background-color: ${({ $onLanding }) =>
     $onLanding ? 'transparent' : COLORS.secondary};
-  transition: background-color 0.45s ease, opacity 0.35s ease;
+  transition: background-color 0.45s ease,
+    opacity ${NAV_PROJECT_FADE_MS / 1000}s ease;
 
   @media (max-width: 768px) {
     gap: 0.6rem;

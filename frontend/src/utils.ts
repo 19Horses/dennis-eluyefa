@@ -15,7 +15,7 @@ export const formatDate = (dateString: string | null | undefined): string => {
 
 export const DEFAULT_MOBILE_PROJECT_BACKGROUND = '#FFFFFF';
 
-/** Fixed-duration scroll-to-top so farther pages move slightly faster. */
+/** Fixed-duration vertical scroll so farther jumps move slightly faster. */
 export const SCROLL_TO_TOP_MS = 420;
 
 export type ScrollToTopHandle = {
@@ -23,13 +23,16 @@ export type ScrollToTopHandle = {
   cancel: () => void;
 };
 
-export function animateScrollToTop(
+export function animateScrollTo(
   element: HTMLElement,
+  targetTop: number,
   durationMs = SCROLL_TO_TOP_MS
 ): ScrollToTopHandle {
+  const max = Math.max(0, element.scrollHeight - element.clientHeight);
+  const target = Math.min(Math.max(0, targetTop), max);
   const start = element.scrollTop;
-  if (start <= 1) {
-    element.scrollTop = 0;
+  if (Math.abs(start - target) <= 1) {
+    element.scrollTop = target;
     return { promise: Promise.resolve(), cancel: () => undefined };
   }
 
@@ -38,6 +41,7 @@ export function animateScrollToTop(
   const previousBehavior = element.style.scrollBehavior;
   element.style.scrollBehavior = 'auto';
   const startTime = performance.now();
+  const delta = target - start;
 
   const promise = new Promise<void>((resolve) => {
     const step = (now: number) => {
@@ -49,14 +53,14 @@ export function animateScrollToTop(
       const t = Math.min(1, (now - startTime) / durationMs);
       // easeInOutCubic — same duration at any depth
       const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      element.scrollTop = start * (1 - eased);
+      element.scrollTop = start + delta * eased;
 
       if (t < 1) {
         frame = window.requestAnimationFrame(step);
         return;
       }
 
-      element.scrollTop = 0;
+      element.scrollTop = target;
       element.style.scrollBehavior = previousBehavior;
       resolve();
     };
@@ -72,6 +76,25 @@ export function animateScrollToTop(
       element.style.scrollBehavior = previousBehavior;
     },
   };
+}
+
+export function animateScrollToTop(
+  element: HTMLElement,
+  durationMs = SCROLL_TO_TOP_MS
+): ScrollToTopHandle {
+  return animateScrollTo(element, 0, durationMs);
+}
+
+/** Scroll offset that vertically centers `card` inside `scroller`. */
+export function getScrollTopToCenterCard(
+  card: HTMLElement,
+  scroller: HTMLElement
+): number {
+  const scrollerRect = scroller.getBoundingClientRect();
+  const cardRect = card.getBoundingClientRect();
+  const cardCenter =
+    cardRect.top - scrollerRect.top + scroller.scrollTop + cardRect.height / 2;
+  return cardCenter - scroller.clientHeight / 2;
 }
 
 export const getReadableTextColor = (hex: string): string => {
