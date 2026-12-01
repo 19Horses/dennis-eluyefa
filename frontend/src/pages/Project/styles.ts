@@ -151,7 +151,7 @@ export const MobileSlide = styled.div<{ $index: number; $reveal: boolean }>`
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  padding: 3.5rem 1rem 3.5rem;
+  padding: 3rem 0.25rem 2.25rem;
   opacity: 0;
   animation: ${({ $reveal }) => ($reveal ? fadeIn : 'none')};
   animation-duration: 0.65s;

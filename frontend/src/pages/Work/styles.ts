@@ -303,7 +303,7 @@ export const OverlaySlide = styled.div<{
   align-items: ${({ $mobile }) => ($mobile ? 'center' : 'stretch')};
   justify-content: ${({ $mobile }) => ($mobile ? 'center' : 'flex-start')};
   box-sizing: border-box;
-  padding: ${({ $mobile }) => ($mobile ? '3.5rem 1rem' : '0')};
+  padding: ${({ $mobile }) => ($mobile ? '3rem 0.25rem 2.25rem' : '0')};
   scroll-snap-align: ${({ $mobile }) => ($mobile ? 'center' : 'none')};
   scroll-snap-stop: ${({ $mobile }) => ($mobile ? 'always' : 'normal')};
   opacity: ${({ $exiting }) => ($exiting ? 1 : 0)};
