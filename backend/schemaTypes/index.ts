@@ -4,6 +4,7 @@ import {clientsList} from './clients'
 import {aboutType} from './about'
 import {galleryType} from './gallery'
 import {contactType} from './contact'
+import {siteSettingsType} from './siteSettings'
 
 export const schemaTypes = [
   projectType,
@@ -12,4 +13,5 @@ export const schemaTypes = [
   aboutType,
   galleryType,
   contactType,
+  siteSettingsType,
 ]

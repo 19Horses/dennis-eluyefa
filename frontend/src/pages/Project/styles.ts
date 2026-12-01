@@ -33,6 +33,12 @@ export const DesktopScroller = styled.div`
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   box-sizing: border-box;
+  cursor: grab;
+  user-select: none;
+
+  &[data-dragging='true'] {
+    cursor: grabbing;
+  }
 
   &::-webkit-scrollbar {
     display: none;

@@ -54,7 +54,7 @@ export const ImageOverlay = styled.div`
 
 export const HomeTitle = styled.p`
   font-family: 'Helvetica Neue Medium', sans-serif;
-  font-size: clamp(1.125rem, 2.4vw, 1.75rem);
+  font-size: 1.2rem;
   line-height: 1.1;
   color: ${COLORS.secondary};
   z-index: 2;

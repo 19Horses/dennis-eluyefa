@@ -102,36 +102,41 @@ export default function Project() {
     const scroller = desktopScrollerRef.current;
     if (!scroller) return;
 
-    const onWheel = (event: WheelEvent) => {
-      // Native horizontal gestures pass through.
-      if (Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+    let startX = 0;
+    let startScroll = 0;
+    let dragging = false;
 
-      const maxScroll = scroller.scrollWidth - scroller.clientWidth;
-      const atStart = scroller.scrollLeft <= 1;
-      const atEnd = scroller.scrollLeft >= maxScroll - 1;
-      const shouldScrollPage =
-        maxScroll <= 1 ||
-        (event.deltaY > 0 && atEnd) ||
-        (event.deltaY < 0 && atStart);
-
-      // At the gallery edge (or no horizontal overflow): scroll the page
-      // so the footer / previous snap section stays reachable.
-      if (shouldScrollPage) {
-        const layout = document.querySelector<HTMLElement>(
-          '[data-layout-scroll]'
-        );
-        if (!layout) return;
-        event.preventDefault();
-        layout.scrollTop += event.deltaY;
-        return;
-      }
-
-      event.preventDefault();
-      scroller.scrollLeft += event.deltaY;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || event.button !== 0) return;
+      dragging = true;
+      startX = event.clientX;
+      startScroll = scroller.scrollLeft;
+      scroller.setPointerCapture(event.pointerId);
+      scroller.dataset.dragging = 'true';
     };
 
-    scroller.addEventListener('wheel', onWheel, { passive: false });
-    return () => scroller.removeEventListener('wheel', onWheel);
+    const onPointerMove = (event: PointerEvent) => {
+      if (!dragging) return;
+      scroller.scrollLeft = startScroll - (event.clientX - startX);
+    };
+
+    const endDrag = (event: PointerEvent) => {
+      if (!dragging) return;
+      dragging = false;
+      scroller.releasePointerCapture(event.pointerId);
+      delete scroller.dataset.dragging;
+    };
+
+    scroller.addEventListener('pointerdown', onPointerDown);
+    scroller.addEventListener('pointermove', onPointerMove);
+    scroller.addEventListener('pointerup', endDrag);
+    scroller.addEventListener('pointercancel', endDrag);
+    return () => {
+      scroller.removeEventListener('pointerdown', onPointerDown);
+      scroller.removeEventListener('pointermove', onPointerMove);
+      scroller.removeEventListener('pointerup', endDrag);
+      scroller.removeEventListener('pointercancel', endDrag);
+    };
   }, [isMobile, count]);
 
   const handleMobileScroll = useCallback(() => {

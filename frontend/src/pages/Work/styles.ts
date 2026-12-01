@@ -12,8 +12,10 @@ export const WORK_EXIT_MS = 450;
 
 export const WorkWrapper = styled.div<{
   $fadeBottom: number;
+  $background: string;
 }>`
   position: relative;
+  background-color: ${({ $background }) => $background};
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -28,7 +30,7 @@ export const WorkWrapper = styled.div<{
     z-index: 2;
     pointer-events: none;
     transition: opacity 0.3s ease, height 0.3s ease;
-    background: linear-gradient(to top, ${COLORS.primary}, transparent);
+    background: linear-gradient(to top, ${({ $background }) => $background}, transparent);
     opacity: ${({ $fadeBottom }) => $fadeBottom / 1.4};
     height: ${({ $fadeBottom }) => $fadeBottom * 6}%;
   }

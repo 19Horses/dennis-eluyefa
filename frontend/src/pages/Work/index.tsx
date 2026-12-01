@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Loading } from '../../components/Loading';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { COLORS } from '../../constants';
+import { useGetSiteSettings } from '../../queries/useGetSiteSettings';
 import { useGetProjects, type ProjectType } from '../../queries/useGetProjects';
 import {
   buildSanityImageSrcSet,
@@ -43,6 +45,8 @@ function Work() {
   const isMobile = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data, isLoading, isError } = useGetProjects();
+  const { data: settings } = useGetSiteSettings();
+  const background = settings?.workBackground || COLORS.primary;
   const containerRef = useRef<HTMLDivElement>(null);
   const exitingRef = useRef(false);
   const exitTimersRef = useRef<number[]>([]);
@@ -155,7 +159,7 @@ function Work() {
   }
 
   return (
-    <WorkWrapper $fadeBottom={fadeBottom}>
+    <WorkWrapper $fadeBottom={fadeBottom} $background={background}>
       <WorkContainer ref={containerRef}>
         {data?.map((project, index) => {
           const slug = project.slug.current;
