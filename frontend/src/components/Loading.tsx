@@ -4,7 +4,7 @@ import { COLORS } from '../constants';
 const LoadingWrap = styled.div`
   width: 100%;
   height: 100%;
-  min-height: 0;
+  min-height: inherit;
   display: flex;
   align-items: center;
   justify-content: center;

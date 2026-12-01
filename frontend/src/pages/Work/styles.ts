@@ -16,6 +16,7 @@ export const WorkWrapper = styled.div<{
 }>`
   position: relative;
   background-color: ${({ $background }) => $background};
+  transition: background-color 0.55s ease;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -42,6 +43,7 @@ export const WorkWrapper = styled.div<{
   @media (min-width: 769px) {
     height: auto;
     overflow: visible;
+    cursor: none;
 
     &::after {
       display: none;
@@ -78,6 +80,7 @@ export const WorkContainer = styled.div`
   @media (min-width: 769px) {
     height: auto;
     overflow: visible;
+    cursor: none;
   }
 
   &::-webkit-scrollbar {
@@ -107,6 +110,10 @@ export const ProjectTitle = styled.p`
   text-align: center;
   cursor: pointer;
 
+  @media (min-width: 769px) {
+    cursor: none;
+  }
+
   @media (max-width: 768px) {
     font-size: 1.1rem;
     line-height: 1.15;
@@ -129,6 +136,10 @@ export const ProjectImage = styled.img`
   display: block;
   cursor: pointer;
 
+  @media (min-width: 769px) {
+    cursor: none;
+  }
+
   &::selection {
     background-color: transparent;
   }
@@ -144,6 +155,10 @@ export const ProjectCard = styled.div<{
   aspect-ratio: 4 / 5;
   cursor: pointer;
   position: relative;
+
+  @media (min-width: 769px) {
+    cursor: none;
+  }
   opacity: 0;
   animation: ${fadeIn} 0.6s ease forwards;
   animation-delay: ${(props) => (props.$index ?? 0) * 0.1}s;
@@ -228,6 +243,7 @@ export const OverlayRoot = styled.div<{
   overscroll-behavior: none;
   touch-action: pan-x;
   background-color: ${({ $background }) => $background ?? COLORS.primary};
+  transition: background-color 0.55s ease;
 `;
 
 /* Dim layer only — sibling to images so opacity fades independently */
@@ -241,6 +257,7 @@ export const OverlayDim = styled.div<{
   inset: 0;
   background: ${({ $opaque, $background }) =>
     $opaque ? $background ?? COLORS.primary : 'rgba(0, 0, 0, 0.78)'};
+  transition: background-color 0.55s ease;
   cursor: pointer;
   animation-name: ${({ $exiting }) => ($exiting ? fadeOut : fadeInOpacity)};
   animation-duration: ${({ $exiting, $exitDurationMs }) =>

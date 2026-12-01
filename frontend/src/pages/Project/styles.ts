@@ -10,7 +10,9 @@ export const ProjectContainer = styled.div<{ $mobileBackground?: string }>`
   padding: 0;
   position: relative;
   box-sizing: border-box;
-  background-color: ${COLORS.primary};
+  /* Transparent on desktop so LayoutContent can ease work → project bg */
+  background-color: transparent;
+  transition: background-color 0.55s ease;
 
   @media (max-width: 768px) {
     display: flex;
@@ -37,6 +39,11 @@ export const DesktopScroller = styled.div`
   box-sizing: border-box;
   cursor: none;
   user-select: none;
+
+  &,
+  & * {
+    cursor: none;
+  }
 
   &::-webkit-scrollbar {
     display: none;
@@ -122,6 +129,7 @@ export const MobileGallery = styled.div<{ $background?: string }>`
   height: 100%;
   min-height: 0;
   background-color: ${({ $background }) => $background ?? COLORS.primary};
+  transition: background-color 0.55s ease;
   overscroll-behavior: none;
   touch-action: pan-x;
 `;

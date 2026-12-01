@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Loading } from '../../components/Loading';
+import { useCircleCursor } from '../../hooks/useCircleCursor';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { COLORS } from '../../constants';
 import { useGetSiteSettings } from '../../queries/useGetSiteSettings';
@@ -10,6 +11,7 @@ import {
   getSanityImageUrl,
   IMAGE_WIDTHS,
 } from '../../sanityImage';
+import { DEFAULT_MOBILE_PROJECT_BACKGROUND } from '../../utils';
 import { ProjectOverlay } from './ProjectOverlay';
 import {
   ProjectCard,
@@ -46,7 +48,10 @@ function Work() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data, isLoading, isError } = useGetProjects();
   const { data: settings } = useGetSiteSettings();
-  const background = settings?.workBackground || COLORS.primary;
+  const workBackground = settings?.workBackground || COLORS.primary;
+  const projectBackground = isMobile
+    ? settings?.mobileProjectBackground || DEFAULT_MOBILE_PROJECT_BACKGROUND
+    : COLORS.primary;
   const containerRef = useRef<HTMLDivElement>(null);
   const exitingRef = useRef(false);
   const exitTimersRef = useRef<number[]>([]);
@@ -56,6 +61,10 @@ function Work() {
   const [exitPhase, setExitPhase] = useState<'others' | 'selected' | null>(
     null
   );
+  const [isHovering, setIsHovering] = useState(false);
+  const [isPressed, setIsPressed] = useState(false);
+
+  useCircleCursor(!isMobile && isHovering, isPressed);
 
   useEffect(
     () => () => {
@@ -158,9 +167,23 @@ function Work() {
     return <p>Error!</p>;
   }
 
+  // Ease into the project background while cards exit / overlay opens.
+  const background =
+    exitingSlug || overlayOpen ? projectBackground : workBackground;
+
   return (
     <WorkWrapper $fadeBottom={fadeBottom} $background={background}>
-      <WorkContainer ref={containerRef}>
+      <WorkContainer
+        ref={containerRef}
+        onMouseEnter={() => setIsHovering(true)}
+        onMouseMove={() => setIsHovering(true)}
+        onMouseLeave={() => {
+          setIsHovering(false);
+          setIsPressed(false);
+        }}
+        onMouseDown={() => setIsPressed(true)}
+        onMouseUp={() => setIsPressed(false)}
+      >
         {data?.map((project, index) => {
           const slug = project.slug.current;
           const exitKeep = exitingSlug === slug && exitPhase === 'others';
