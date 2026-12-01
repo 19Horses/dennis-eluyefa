@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router';
 import { useGetProject } from '../../queries/useGetProjects';
 import { NAV_PROJECT_FADE_MS } from '../../constants';
 import { formatDate } from '../../utils';
-import { useCircleCursor } from '../../hooks/useCircleCursor';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useMobileProjectColors } from '../../hooks/useMobileProjectColors';
 import {
@@ -80,10 +79,6 @@ export default function Project() {
   const [chromeVisible, setChromeVisible] = useState(false);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const desktopScrollerRef = useRef<HTMLDivElement | null>(null);
-  const [isHovering, setIsHovering] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-
-  useCircleCursor(!isMobile && isHovering, isDragging);
 
   const images = data?.images ?? [];
   const count = images.length;
@@ -93,7 +88,6 @@ export default function Project() {
     setCurrentIndex(0);
     setImagesReady(false);
     setChromeVisible(false);
-    setIsHovering(false);
     if (scrollerRef.current) {
       scrollerRef.current.scrollLeft = 0;
     }
@@ -195,7 +189,6 @@ export default function Project() {
       velocity = 0;
       lastMoveT = performance.now();
       scroller.setPointerCapture(event.pointerId);
-      setIsDragging(true);
     };
 
     const onPointerMove = (event: PointerEvent) => {
@@ -216,7 +209,6 @@ export default function Project() {
       if (!dragging) return;
       dragging = false;
       scroller.releasePointerCapture(event.pointerId);
-      setIsDragging(false);
       if (performance.now() - lastMoveT > 80) velocity = 0;
       target = clamp(pos + velocity * EASE_MS);
       startEase();
@@ -346,9 +338,6 @@ export default function Project() {
     <ProjectContainer $mobileBackground={background}>
       <DesktopScroller
         ref={desktopScrollerRef}
-        onMouseEnter={() => setIsHovering(true)}
-        onMouseMove={() => setIsHovering(true)}
-        onMouseLeave={() => setIsHovering(false)}
         aria-label={`${data?.title ?? 'Project'} images`}
       >
         {images.map((img, index) => {

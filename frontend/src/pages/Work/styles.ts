@@ -43,7 +43,6 @@ export const WorkWrapper = styled.div<{
   @media (min-width: 769px) {
     height: auto;
     overflow: visible;
-    cursor: none;
 
     &::after {
       display: none;
@@ -80,7 +79,6 @@ export const WorkContainer = styled.div`
   @media (min-width: 769px) {
     height: auto;
     overflow: visible;
-    cursor: none;
   }
 
   &::-webkit-scrollbar {
@@ -111,10 +109,6 @@ export const ProjectTitle = styled.p`
   cursor: pointer;
   pointer-events: none;
 
-  @media (min-width: 769px) {
-    cursor: none;
-  }
-
   @media (max-width: 768px) {
     font-size: 1.1rem;
     line-height: 1.15;
@@ -140,10 +134,6 @@ export const ProjectImage = styled.img`
   -webkit-user-drag: none;
   pointer-events: none;
 
-  @media (min-width: 769px) {
-    cursor: none;
-  }
-
   &::selection {
     background-color: transparent;
   }
@@ -161,10 +151,6 @@ export const ProjectCard = styled.div<{
   /* Avoid iOS double-tap-zoom delay eating the first tap */
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-
-  @media (min-width: 769px) {
-    cursor: none;
-  }
   opacity: 0;
   animation: ${fadeIn} 0.6s ease forwards;
 
