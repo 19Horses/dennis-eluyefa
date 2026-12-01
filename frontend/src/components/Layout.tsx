@@ -1,9 +1,13 @@
+import { useEffect, useRef } from 'react';
 import { Outlet, useLocation, useSearchParams } from 'react-router';
 import { styled } from 'styled-components';
 import { COLORS } from '../constants';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useGetSiteSettings } from '../queries/useGetSiteSettings';
-import { DEFAULT_MOBILE_PROJECT_BACKGROUND } from '../utils';
+import {
+  animateScrollToTop,
+  DEFAULT_MOBILE_PROJECT_BACKGROUND,
+} from '../utils';
 import Footer from './Footer';
 import Nav from './Nav';
 
@@ -116,6 +120,7 @@ const Layout = () => {
   const [searchParams] = useSearchParams();
   const isMobile = useIsMobile();
   const { data: settings } = useGetSiteSettings();
+  const layoutScrollRef = useRef<HTMLDivElement>(null);
   const isLanding = location.pathname === '/' && !isMobile;
   const lockContactMobileScroll = isMobile && location.pathname === '/contact';
   // Desktop work: one continuous page scroll (nav + grid + footer).
@@ -130,6 +135,15 @@ const Layout = () => {
   const mobileProjectOpen =
     isMobile && isWorkIndex && Boolean(searchParams.get('project'));
 
+  // Deep-linked project pages: ensure header is visible with the same timing.
+  useEffect(() => {
+    if (!isProjectRoute || isMobile) return;
+    const scroller = layoutScrollRef.current;
+    if (!scroller || scroller.scrollTop <= 1) return;
+    const { cancel } = animateScrollToTop(scroller);
+    return cancel;
+  }, [isProjectRoute, location.pathname, isMobile]);
+
   let contentBackground = COLORS.primary;
   if (isWorkIndex && !mobileProjectOpen) {
     contentBackground = workBg;
@@ -139,6 +153,7 @@ const Layout = () => {
 
   return (
     <LayoutContainer
+      ref={layoutScrollRef}
       data-layout-scroll
       $lockScroll={lockContactMobileScroll}
       $pageScroll={isWorkPageScroll}

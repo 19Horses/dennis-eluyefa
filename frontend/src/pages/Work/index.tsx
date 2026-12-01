@@ -11,7 +11,11 @@ import {
   getSanityImageUrl,
   IMAGE_WIDTHS,
 } from '../../sanityImage';
-import { DEFAULT_MOBILE_PROJECT_BACKGROUND } from '../../utils';
+import {
+  animateScrollToTop,
+  DEFAULT_MOBILE_PROJECT_BACKGROUND,
+  type ScrollToTopHandle,
+} from '../../utils';
 import { ProjectOverlay } from './ProjectOverlay';
 import {
   ProjectCard,
@@ -55,6 +59,7 @@ function Work() {
   const containerRef = useRef<HTMLDivElement>(null);
   const exitingRef = useRef(false);
   const exitTimersRef = useRef<number[]>([]);
+  const scrollToTopRef = useRef<ScrollToTopHandle | null>(null);
   const [fadeBottom, setFadeBottom] = useState(0);
   const [exitingSlug, setExitingSlug] = useState<string | null>(null);
   /** `others` = fade siblings; `selected` = then fade the chosen card */
@@ -69,6 +74,7 @@ function Work() {
   useEffect(
     () => () => {
       exitTimersRef.current.forEach((id) => window.clearTimeout(id));
+      scrollToTopRef.current?.cancel();
     },
     []
   );
@@ -119,6 +125,8 @@ function Work() {
   const resetExitAnimation = useCallback(() => {
     exitTimersRef.current.forEach((id) => window.clearTimeout(id));
     exitTimersRef.current = [];
+    scrollToTopRef.current?.cancel();
+    scrollToTopRef.current = null;
     exitingRef.current = false;
     setExitingSlug(null);
     setExitPhase(null);
@@ -136,25 +144,48 @@ function Work() {
     (slug: string) => {
       if (exitingRef.current) return;
       exitingRef.current = true;
-      setExitingSlug(slug);
-      setExitPhase('others');
 
-      const fadeSelectedId = window.setTimeout(() => {
-        setExitPhase('selected');
-      }, WORK_EXIT_MS);
+      const startExitFade = () => {
+        if (!exitingRef.current) return;
 
-      const finishId = window.setTimeout(() => {
-        if (isMobile) {
-          const next = new URLSearchParams(searchParams);
-          next.set(PROJECT_QUERY_KEY, slug);
-          setSearchParams(next, { replace: false });
+        setExitingSlug(slug);
+        setExitPhase('others');
+
+        const fadeSelectedId = window.setTimeout(() => {
+          setExitPhase('selected');
+        }, WORK_EXIT_MS);
+
+        const finishId = window.setTimeout(() => {
+          if (isMobile) {
+            const next = new URLSearchParams(searchParams);
+            next.set(PROJECT_QUERY_KEY, slug);
+            setSearchParams(next, { replace: false });
+            return;
+          }
+
+          navigate(`/work/${slug}`);
+        }, WORK_EXIT_MS * 2);
+
+        exitTimersRef.current = [fadeSelectedId, finishId];
+      };
+
+      // Desktop: scroll header into view first, then run the exit fade.
+      if (!isMobile) {
+        const scroller = document.querySelector<HTMLElement>(
+          '[data-layout-scroll]'
+        );
+        if (scroller && scroller.scrollTop > 1) {
+          const handle = animateScrollToTop(scroller);
+          scrollToTopRef.current = handle;
+          void handle.promise.then(() => {
+            scrollToTopRef.current = null;
+            startExitFade();
+          });
           return;
         }
+      }
 
-        navigate(`/work/${slug}`);
-      }, WORK_EXIT_MS * 2);
-
-      exitTimersRef.current = [fadeSelectedId, finishId];
+      startExitFade();
     },
     [isMobile, navigate, searchParams, setSearchParams]
   );
