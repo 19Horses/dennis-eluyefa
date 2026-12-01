@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useGetProject } from '../../queries/useGetProjects';
 import { formatDate } from '../../utils';
+import { useCircleCursor } from '../../hooks/useCircleCursor';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import {
   buildSanityImageSrcSet,
@@ -57,6 +58,10 @@ export default function Project() {
   const [imagesReady, setImagesReady] = useState(false);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const desktopScrollerRef = useRef<HTMLDivElement | null>(null);
+  const [isHovering, setIsHovering] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+
+  useCircleCursor(!isMobile && isHovering, isDragging);
 
   const images = data?.images ?? [];
   const count = images.length;
@@ -112,7 +117,7 @@ export default function Project() {
       startX = event.clientX;
       startScroll = scroller.scrollLeft;
       scroller.setPointerCapture(event.pointerId);
-      scroller.dataset.dragging = 'true';
+      setIsDragging(true);
     };
 
     const onPointerMove = (event: PointerEvent) => {
@@ -124,7 +129,7 @@ export default function Project() {
       if (!dragging) return;
       dragging = false;
       scroller.releasePointerCapture(event.pointerId);
-      delete scroller.dataset.dragging;
+      setIsDragging(false);
     };
 
     scroller.addEventListener('pointerdown', onPointerDown);
@@ -230,6 +235,8 @@ export default function Project() {
     <ProjectContainer>
       <DesktopScroller
         ref={desktopScrollerRef}
+        onMouseEnter={() => setIsHovering(true)}
+        onMouseLeave={() => setIsHovering(false)}
         aria-label={`${data?.title ?? 'Project'} images`}
       >
         {images.map((img, index) => {

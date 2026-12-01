@@ -1,4 +1,4 @@
-import { COLORS } from '../../constants';
+import { useCircleCursor } from '../../hooks/useCircleCursor';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useGetLanding } from '../../queries/useGetLanding';
 import {
@@ -6,7 +6,7 @@ import {
   getSanityImageUrl,
   IMAGE_WIDTHS,
 } from '../../sanityImage';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router';
 import { Loading } from '../../components/Loading';
 import { HomeContainer, HomeImage, HomeTitle, ImageOverlay } from './styles';
@@ -19,7 +19,6 @@ function Home() {
   const [activeIndex, setActiveIndex] = useState(-1);
   const [isMouseDown, setIsMouseDown] = useState(false);
   const [isMouseOver, setIsMouseOver] = useState(false);
-  const cursorRef = useRef<HTMLDivElement | null>(null);
 
   const images = useMemo(() => {
     return (
@@ -65,44 +64,7 @@ function Home() {
     return () => window.clearInterval(id);
   }, [images.length, isMouseDown]);
 
-  useEffect(() => {
-    if (!isMouseOver) return;
-    const cursor = document.createElement('div');
-    cursorRef.current = cursor;
-    cursor.style.width = '20px';
-    cursor.style.height = '20px';
-    cursor.style.borderRadius = '50%';
-    cursor.style.backgroundColor = COLORS.tertiary;
-    cursor.style.position = 'fixed';
-    cursor.style.top = '0px';
-    cursor.style.left = '0px';
-    cursor.style.transform = 'translate(-50%, -50%)';
-    cursor.style.pointerEvents = 'none';
-    cursor.style.zIndex = '9999';
-    cursor.style.transition = 'width 200ms ease, height 200ms ease';
-    document.body.appendChild(cursor);
-
-    const onMove = (e: MouseEvent) => {
-      cursor.style.left = `${e.clientX}px`;
-      cursor.style.top = `${e.clientY}px`;
-    };
-    window.addEventListener('mousemove', onMove);
-
-    return () => {
-      window.removeEventListener('mousemove', onMove);
-      document.body.removeChild(cursor);
-      cursorRef.current = null;
-    };
-  }, [isMouseOver]);
-
-  useEffect(() => {
-    const cursor = cursorRef.current;
-    if (!cursor) return;
-
-    const sizePx = isMouseDown ? 60 : 20;
-    cursor.style.width = `${sizePx}px`;
-    cursor.style.height = `${sizePx}px`;
-  }, [isMouseDown]);
+  useCircleCursor(isMouseOver, isMouseDown);
 
   if (isLoading) {
     return <Loading />;
