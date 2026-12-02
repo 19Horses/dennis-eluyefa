@@ -131,6 +131,8 @@ export const ProjectImage = styled.img`
   display: block;
   cursor: pointer;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-user-drag: none;
   pointer-events: none;
 
@@ -151,6 +153,9 @@ export const ProjectCard = styled.div<{
   /* Avoid iOS double-tap-zoom delay eating the first tap */
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   opacity: 0;
   animation: ${fadeIn} 0.6s ease forwards;
 
@@ -176,6 +181,12 @@ export const ProjectCard = styled.div<{
       ${ProjectTitle} {
         opacity: 1;
       }
+    `}
+
+  ${({ $exitSelected }) =>
+    $exitSelected &&
+    css`
+      animation: ${fadeOut} ${WORK_EXIT_MS / 1000}s ease forwards;
     `}
 
   &::before {
@@ -213,7 +224,7 @@ export const OverlayRoot = styled.div<{
   $exiting?: boolean;
   $background?: string;
 }>`
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 4;
   pointer-events: ${({ $exiting }) => ($exiting ? 'none' : 'auto')};
@@ -221,7 +232,7 @@ export const OverlayRoot = styled.div<{
   overscroll-behavior: none;
   touch-action: pan-x;
   background-color: ${({ $background }) => $background ?? COLORS.primary};
-  transition: background-color 0.55s ease;
+  transition: background-color ${PAGE_BG_TRANSITION_MS}ms ease;
 `;
 
 /* Dim layer only — sibling to images so opacity fades independently */

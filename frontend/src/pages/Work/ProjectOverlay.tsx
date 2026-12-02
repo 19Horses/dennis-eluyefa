@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NAV_PROJECT_FADE_MS } from '../../constants';
+import { preloadGallery } from '../../galleryPreload';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useMobileProjectColors } from '../../hooks/useMobileProjectColors';
 import { useGetProject } from '../../queries/useGetProjects';
@@ -22,32 +23,6 @@ import {
 const GALLERY_IMAGE_OPTIONS = { width: IMAGE_WIDTHS.gallery };
 const EXIT_SLIDE_MS = 450;
 
-function preloadImage(src: string) {
-  return new Promise<void>((resolve) => {
-    const image = new Image();
-    image.decoding = 'async';
-
-    const finish = () => {
-      if (typeof image.decode === 'function') {
-        image
-          .decode()
-          .then(() => resolve())
-          .catch(() => resolve());
-        return;
-      }
-      resolve();
-    };
-
-    image.onload = finish;
-    image.onerror = () => resolve();
-    image.src = src;
-
-    if (image.complete && image.naturalWidth > 0) {
-      finish();
-    }
-  });
-}
-
 type ProjectOverlayProps = {
   slug: string;
   onClose: () => void;
@@ -60,6 +35,7 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
   const [imagesReady, setImagesReady] = useState(false);
   const [exiting, setExiting] = useState(false);
   const [chromeVisible, setChromeVisible] = useState(false);
+  const [bgVisible, setBgVisible] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -73,6 +49,7 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
     if (exitStartedRef.current) return;
     exitStartedRef.current = true;
     setExiting(true);
+    window.dispatchEvent(new Event('project-overlay-closing'));
   }, []);
 
   useEffect(() => {
@@ -97,6 +74,11 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
 
     return () => window.clearTimeout(chromeId);
   }, [slug, isMobile]);
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => setBgVisible(true));
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
 
   // Kill Safari’s vertical rubber-band while the mobile project overlay is open.
   useEffect(() => {
@@ -128,11 +110,7 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
     let cancelled = false;
     setImagesReady(false);
 
-    const urls = images
-      .map((image) => getSanityImageUrl(image, GALLERY_IMAGE_OPTIONS))
-      .filter((src): src is string => Boolean(src));
-
-    Promise.all(urls.map(preloadImage)).then(() => {
+    preloadGallery(images).then(() => {
       if (!cancelled) setImagesReady(true);
     });
 
@@ -194,7 +172,13 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
   return (
     <OverlayRoot
       $exiting={exiting}
-      $background={isMobile ? background : undefined}
+      $background={
+        isMobile
+          ? bgVisible && !exiting
+            ? background
+            : 'transparent'
+          : undefined
+      }
       role="presentation"
     >
       <OverlayDim
