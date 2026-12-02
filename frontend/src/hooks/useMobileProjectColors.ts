@@ -1,12 +1,10 @@
-import { useGetSiteSettings } from '../queries/useGetSiteSettings';
-import {
-  DEFAULT_MOBILE_PROJECT_BACKGROUND,
-  getReadableTextColor,
-} from '../utils';
+import { COLORS } from '../constants';
+import { getReadableTextColor } from '../utils';
 
-export const useMobileProjectColors = () => {
-  const { data } = useGetSiteSettings();
-  const background =
-    data?.mobileProjectBackground || DEFAULT_MOBILE_PROJECT_BACKGROUND;
-  return { background, foreground: getReadableTextColor(background) };
-};
+// Temporary: forced black; restore the siteSettings.mobileProjectBackground lookup afterwards.
+const FORCED_BACKGROUND = COLORS.primary;
+
+export const useMobileProjectColors = () => ({
+  background: FORCED_BACKGROUND,
+  foreground: getReadableTextColor(FORCED_BACKGROUND),
+});

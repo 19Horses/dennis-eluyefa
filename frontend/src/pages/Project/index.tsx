@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router';
 import { useGetProject } from '../../queries/useGetProjects';
 import { NAV_PROJECT_FADE_MS } from '../../constants';
 import { formatDate } from '../../utils';
+import { preloadGallery } from '../../galleryPreload';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useMobileProjectColors } from '../../hooks/useMobileProjectColors';
 import {
@@ -29,44 +30,6 @@ import {
 } from './styles';
 
 const GALLERY_IMAGE_OPTIONS = { width: IMAGE_WIDTHS.gallery };
-const GALLERY_DPRS = [1, 2] as const;
-
-function preloadImage(src: string) {
-  return new Promise<void>((resolve) => {
-    const image = new Image();
-    image.decoding = 'async';
-
-    const finish = () => {
-      if (typeof image.decode === 'function') {
-        image
-          .decode()
-          .then(() => resolve())
-          .catch(() => resolve());
-        return;
-      }
-      resolve();
-    };
-
-    image.onload = finish;
-    image.onerror = () => resolve();
-    image.src = src;
-
-    if (image.complete && image.naturalWidth > 0) {
-      finish();
-    }
-  });
-}
-
-function galleryPreloadUrls(
-  image: Parameters<typeof getSanityImageUrl>[0]
-): string[] {
-  return GALLERY_DPRS.map((dpr) =>
-    getSanityImageUrl(image, {
-      ...GALLERY_IMAGE_OPTIONS,
-      width: Math.round(IMAGE_WIDTHS.gallery * dpr),
-    })
-  ).filter((src): src is string => Boolean(src));
-}
 
 export default function Project() {
   const { slug } = useParams();
@@ -116,11 +79,7 @@ export default function Project() {
     let cancelled = false;
     setImagesReady(false);
 
-    const urls = [
-      ...new Set(images.flatMap((image) => galleryPreloadUrls(image))),
-    ];
-
-    Promise.all(urls.map(preloadImage)).then(() => {
+    preloadGallery(images).then(() => {
       if (!cancelled) {
         setImagesReady(true);
       }

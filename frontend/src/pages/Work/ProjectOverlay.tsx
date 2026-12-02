@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NAV_PROJECT_FADE_MS } from '../../constants';
+import { preloadGallery } from '../../galleryPreload';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useMobileProjectColors } from '../../hooks/useMobileProjectColors';
 import { useGetProject } from '../../queries/useGetProjects';
@@ -21,32 +22,6 @@ import {
 
 const GALLERY_IMAGE_OPTIONS = { width: IMAGE_WIDTHS.gallery };
 const EXIT_SLIDE_MS = 450;
-
-function preloadImage(src: string) {
-  return new Promise<void>((resolve) => {
-    const image = new Image();
-    image.decoding = 'async';
-
-    const finish = () => {
-      if (typeof image.decode === 'function') {
-        image
-          .decode()
-          .then(() => resolve())
-          .catch(() => resolve());
-        return;
-      }
-      resolve();
-    };
-
-    image.onload = finish;
-    image.onerror = () => resolve();
-    image.src = src;
-
-    if (image.complete && image.naturalWidth > 0) {
-      finish();
-    }
-  });
-}
 
 type ProjectOverlayProps = {
   slug: string;
@@ -128,11 +103,7 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
     let cancelled = false;
     setImagesReady(false);
 
-    const urls = images
-      .map((image) => getSanityImageUrl(image, GALLERY_IMAGE_OPTIONS))
-      .filter((src): src is string => Boolean(src));
-
-    Promise.all(urls.map(preloadImage)).then(() => {
+    preloadGallery(images).then(() => {
       if (!cancelled) setImagesReady(true);
     });
 

@@ -7,7 +7,9 @@ import {
 } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Loading } from '../../components/Loading';
+import { preloadGallery } from '../../galleryPreload';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { useMobileProjectColors } from '../../hooks/useMobileProjectColors';
 import { COLORS, PAGE_BG_TRANSITION_MS } from '../../constants';
 import { useGetSiteSettings } from '../../queries/useGetSiteSettings';
 import { useGetProjects, type ProjectType } from '../../queries/useGetProjects';
@@ -19,7 +21,6 @@ import {
 import {
   animateScrollTo,
   animateScrollToTop,
-  DEFAULT_MOBILE_PROJECT_BACKGROUND,
   getScrollTopToCenterCard,
   type ScrollToTopHandle,
 } from '../../utils';
@@ -36,6 +37,7 @@ import {
 const GRID_IMAGE_OPTIONS = { width: IMAGE_WIDTHS.grid };
 const GALLERY_IMAGE_OPTIONS = { width: IMAGE_WIDTHS.gallery };
 const PROJECT_QUERY_KEY = 'project';
+const MOBILE_PRELOAD_TIMEOUT_MS = 4000;
 const WORK_RETURN_SLUG_KEY = 'work:return-slug';
 
 const prefetchedGalleryUrls = new Set<string>();
@@ -96,9 +98,8 @@ function Work() {
   const { data, isLoading, isError } = useGetProjects();
   const { data: settings } = useGetSiteSettings();
   const workBackground = settings?.workBackground || COLORS.primary;
-  const projectBackground = isMobile
-    ? settings?.mobileProjectBackground || DEFAULT_MOBILE_PROJECT_BACKGROUND
-    : COLORS.primary;
+  const { background: mobileProjectBackground } = useMobileProjectColors();
+  const projectBackground = isMobile ? mobileProjectBackground : COLORS.primary;
   const containerRef = useRef<HTMLDivElement>(null);
   const exitingRef = useRef(false);
   const exitTimersRef = useRef<number[]>([]);
@@ -255,9 +256,16 @@ function Work() {
 
           const afterExpandId = window.setTimeout(() => {
             if (isMobile) {
-              const next = new URLSearchParams(searchParams);
-              next.set(PROJECT_QUERY_KEY, slug);
-              setSearchParams(next, { replace: false });
+              const project = data?.find((p) => p.slug.current === slug);
+              void preloadGallery(
+                project?.images ?? [],
+                MOBILE_PRELOAD_TIMEOUT_MS
+              ).then(() => {
+                if (!exitingRef.current) return;
+                const next = new URLSearchParams(searchParams);
+                next.set(PROJECT_QUERY_KEY, slug);
+                setSearchParams(next, { replace: false });
+              });
               return;
             }
 
@@ -324,7 +332,7 @@ function Work() {
 
       startExitFade();
     },
-    [isMobile, navigate, searchParams, setSearchParams]
+    [data, isMobile, navigate, searchParams, setSearchParams]
   );
 
   if (isLoading) {
