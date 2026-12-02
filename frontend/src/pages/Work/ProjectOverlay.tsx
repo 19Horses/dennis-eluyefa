@@ -22,7 +22,7 @@ import {
 
 const GALLERY_IMAGE_OPTIONS = { width: IMAGE_WIDTHS.gallery };
 const EXIT_SLIDE_MS = 450;
-const MOBILE_READY_IMAGES = 2;
+const MOBILE_READY_IMAGES = 1;
 
 type ProjectOverlayProps = {
   slug: string;
