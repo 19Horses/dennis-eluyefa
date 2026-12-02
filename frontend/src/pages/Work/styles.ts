@@ -221,7 +221,7 @@ export const OverlayRoot = styled.div<{
   overscroll-behavior: none;
   touch-action: pan-x;
   background-color: ${({ $background }) => $background ?? COLORS.primary};
-  transition: background-color 0.55s ease;
+  transition: background-color ${PAGE_BG_TRANSITION_MS}ms ease;
 `;
 
 /* Dim layer only — sibling to images so opacity fades independently */

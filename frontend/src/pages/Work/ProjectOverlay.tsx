@@ -35,6 +35,7 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
   const [imagesReady, setImagesReady] = useState(false);
   const [exiting, setExiting] = useState(false);
   const [chromeVisible, setChromeVisible] = useState(false);
+  const [bgVisible, setBgVisible] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -72,6 +73,11 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
 
     return () => window.clearTimeout(chromeId);
   }, [slug, isMobile]);
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => setBgVisible(true));
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
 
   // Kill Safari’s vertical rubber-band while the mobile project overlay is open.
   useEffect(() => {
@@ -165,7 +171,13 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
   return (
     <OverlayRoot
       $exiting={exiting}
-      $background={isMobile ? background : undefined}
+      $background={
+        isMobile
+          ? bgVisible && !exiting
+            ? background
+            : 'transparent'
+          : undefined
+      }
       role="presentation"
     >
       <OverlayDim
