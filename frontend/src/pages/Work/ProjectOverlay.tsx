@@ -22,6 +22,7 @@ import {
 
 const GALLERY_IMAGE_OPTIONS = { width: IMAGE_WIDTHS.gallery };
 const EXIT_SLIDE_MS = 450;
+const MOBILE_READY_IMAGES = 2;
 
 type ProjectOverlayProps = {
   slug: string;
@@ -110,7 +111,7 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
     let cancelled = false;
     setImagesReady(false);
 
-    preloadGallery(images).then(() => {
+    preloadGallery(images, { waitFor: MOBILE_READY_IMAGES }).then(() => {
       if (!cancelled) setImagesReady(true);
     });
 

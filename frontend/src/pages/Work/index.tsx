@@ -37,7 +37,8 @@ import {
 const GRID_IMAGE_OPTIONS = { width: IMAGE_WIDTHS.grid };
 const GALLERY_IMAGE_OPTIONS = { width: IMAGE_WIDTHS.gallery };
 const PROJECT_QUERY_KEY = 'project';
-const MOBILE_PRELOAD_TIMEOUT_MS = 4000;
+const MOBILE_PRELOAD_TIMEOUT_MS = 2500;
+const MOBILE_READY_IMAGES = 2;
 const WORK_RETURN_SLUG_KEY = 'work:return-slug';
 
 const prefetchedGalleryUrls = new Set<string>();
@@ -238,6 +239,16 @@ function Work() {
       exitingRef.current = true;
       saveWorkReturnSlug(slug);
 
+      const galleryReady = isMobile
+        ? preloadGallery(
+            data?.find((p) => p.slug.current === slug)?.images ?? [],
+            {
+              waitFor: MOBILE_READY_IMAGES,
+              timeoutMs: MOBILE_PRELOAD_TIMEOUT_MS,
+            }
+          )
+        : null;
+
       const grid = containerRef.current;
       const firstCard = grid?.firstElementChild as HTMLElement | null;
       const isTopRow =
@@ -256,11 +267,7 @@ function Work() {
 
           const afterExpandId = window.setTimeout(() => {
             if (isMobile) {
-              const project = data?.find((p) => p.slug.current === slug);
-              void preloadGallery(
-                project?.images ?? [],
-                MOBILE_PRELOAD_TIMEOUT_MS
-              ).then(() => {
+              void galleryReady?.then(() => {
                 if (!exitingRef.current) return;
                 const next = new URLSearchParams(searchParams);
                 next.set(PROJECT_QUERY_KEY, slug);
