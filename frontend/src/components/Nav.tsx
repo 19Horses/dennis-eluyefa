@@ -1,11 +1,11 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { styled } from 'styled-components';
-import { COLORS, NAV_PROJECT_FADE_MS } from '../constants';
+import { COLORS, NAV_PROJECT_FADE_MS, PAGE_GUTTER } from '../constants';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { fadeIn, fadeInPreserveOpacity } from '../../styles/animations';
-import logo from '../assets/logo.svg';
-import logoWhite from '../assets/logo-white.svg';
+import logo from '../assets/logo.png';
+import logoWhite from '../assets/logo-white.png';
 import Footer from './Footer';
 
 type NavProps = {
@@ -17,8 +17,7 @@ const NavContainer = styled.nav<{ $onLanding: boolean; $hidden: boolean }>`
   justify-content: space-between;
   align-items: center;
   gap: 1.5rem;
-  padding: clamp(0.5rem, 1.5vw, 0.2rem) clamp(0.75rem, 3vw, 1.5rem);
-  padding-left: clamp(0.75rem, 2vw, 1.25rem);
+  padding: clamp(0.5rem, 1.5vw, 0.2rem) ${PAGE_GUTTER};
   width: 100%;
   height: 10dvh;
   min-height: 10dvh;
@@ -36,6 +35,7 @@ const NavContainer = styled.nav<{ $onLanding: boolean; $hidden: boolean }>`
 
   @media (max-width: 768px) {
     gap: 0.6rem;
+    padding-left: clamp(0.75rem, 4vw, 1.5rem);
     position: relative;
     opacity: ${({ $hidden }) => ($hidden ? 0 : 1)};
     pointer-events: ${({ $hidden }) => ($hidden ? 'none' : 'auto')};
@@ -200,8 +200,13 @@ const MobileNavLink = styled(Link)<{
 const LogoLink = styled(Link)`
   position: relative;
   display: inline-flex;
-  width: clamp(120px, 17.5vw, 230px);
-  max-width: 100%;
+  align-items: center;
+  flex: 0 1 auto;
+  /* Height-led so the taller NEHE mark fits inside the 10dvh nav */
+  height: clamp(40px, 8.2dvh, 68px);
+  width: auto;
+  max-width: min(56vw, 260px);
+  min-width: 0;
   opacity: 0;
   animation: ${fadeIn} 0.5s ease forwards;
   transition: transform 200ms ease;
@@ -214,6 +219,11 @@ const LogoLink = styled(Link)`
     transform: scale(0.99);
   }
 
+  @media (max-width: 768px) {
+    height: clamp(30px, 6.5dvh, 48px);
+    max-width: min(50vw, 180px);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     animation: none;
     opacity: 1;
@@ -223,8 +233,10 @@ const LogoLink = styled(Link)`
 
 const Logo = styled.img<{ $visible: boolean }>`
   object-fit: contain;
-  width: 100%;
-  height: auto;
+  object-position: left center;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
   display: block;
   opacity: ${({ $visible }) => ($visible ? 1 : 0)};
   transition: opacity 0.45s ease;
@@ -237,6 +249,8 @@ const Logo = styled.img<{ $visible: boolean }>`
   &:last-of-type {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
   }
 
   &::selection {

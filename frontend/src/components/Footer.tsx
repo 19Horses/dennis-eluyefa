@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router';
 import { styled } from 'styled-components';
 import { fadeIn } from '../../styles/animations';
-import { COLORS } from '../constants';
+import { COLORS, PAGE_GUTTER } from '../constants';
 import { useGetSiteSettings } from '../queries/useGetSiteSettings';
 
 type FooterProps = {
@@ -55,7 +55,7 @@ const LinksRow = styled.div<{ $isMobileNav: boolean }>`
 
 const SocialLinks = styled.div<{ $isMobileNav: boolean }>`
   position: ${({ $isMobileNav }) => ($isMobileNav ? 'static' : 'absolute')};
-  left: ${({ $isMobileNav }) => ($isMobileNav ? 'auto' : '2rem')};
+  left: ${({ $isMobileNav }) => ($isMobileNav ? 'auto' : PAGE_GUTTER)};
   top: ${({ $isMobileNav }) => ($isMobileNav ? 'auto' : '50%')};
   transform: ${({ $isMobileNav }) =>
     $isMobileNav ? 'none' : 'translateY(-50%)'};
@@ -118,7 +118,7 @@ const GalleryLink = styled(Link)<{
   $isActive: boolean;
 }>`
   position: ${({ $isMobileNav }) => ($isMobileNav ? 'static' : 'absolute')};
-  right: ${({ $isMobileNav }) => ($isMobileNav ? 'auto' : '2rem')};
+  right: ${({ $isMobileNav }) => ($isMobileNav ? 'auto' : PAGE_GUTTER)};
   top: ${({ $isMobileNav }) => ($isMobileNav ? 'auto' : '50%')};
   transform: ${({ $isMobileNav }) =>
     $isMobileNav ? 'none' : 'translateY(-50%)'};

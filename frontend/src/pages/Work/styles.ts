@@ -7,7 +7,7 @@ import {
   fadeOutDown,
 } from '../../../styles/animations';
 
-/** Fade duration for others, then again for the selected card */
+/** Fade duration when leaving the work grid for a project */
 export const WORK_EXIT_MS = 450;
 
 export const WorkWrapper = styled.div<{
@@ -143,8 +143,6 @@ export const ProjectImage = styled.img`
 
 export const ProjectCard = styled.div<{
   $exitHide?: boolean;
-  $exitKeep?: boolean;
-  $exitSelected?: boolean;
 }>`
   width: 100%;
   aspect-ratio: 4 / 5;
@@ -164,29 +162,6 @@ export const ProjectCard = styled.div<{
     css`
       animation: ${fadeOut} ${WORK_EXIT_MS / 1000}s ease forwards;
       pointer-events: none;
-    `}
-
-  ${({ $exitKeep, $exitSelected }) =>
-    ($exitKeep || $exitSelected) &&
-    css`
-      animation: none;
-      opacity: 1;
-      pointer-events: none;
-      z-index: 3;
-
-      &::before {
-        background-color: rgba(0, 0, 0, 0.5);
-      }
-
-      ${ProjectTitle} {
-        opacity: 1;
-      }
-    `}
-
-  ${({ $exitSelected }) =>
-    $exitSelected &&
-    css`
-      animation: ${fadeOut} ${WORK_EXIT_MS / 1000}s ease forwards;
     `}
 
   &::before {

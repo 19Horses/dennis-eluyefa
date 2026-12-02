@@ -1,23 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useSearchParams } from 'react-router';
 import { styled } from 'styled-components';
 import { COLORS, PAGE_BG_TRANSITION_MS } from '../constants';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useGetSiteSettings } from '../queries/useGetSiteSettings';
-import {
-  animateScrollToTop,
-  DEFAULT_MOBILE_PROJECT_BACKGROUND,
-} from '../utils';
+import { DEFAULT_MOBILE_PROJECT_BACKGROUND } from '../utils';
 import Footer from './Footer';
 import Nav from './Nav';
 
 const PAGE_BG_TRANSITION = `background-color ${
   PAGE_BG_TRANSITION_MS / 1000
 }s ease`;
-
-type LocationBgState = {
-  projectBgFrom?: string;
-};
 
 const LayoutContainer = styled.div<{
   $lockScroll: boolean;
@@ -128,7 +121,6 @@ const Layout = () => {
   const isMobile = useIsMobile();
   const { data: settings } = useGetSiteSettings();
   const layoutScrollRef = useRef<HTMLDivElement>(null);
-  const animatedProjectPathRef = useRef<string | null>(null);
   const isLanding = location.pathname === '/' && !isMobile;
   const lockContactMobileScroll = isMobile && location.pathname === '/contact';
   // Desktop work: one continuous page scroll (nav + grid + footer).
@@ -146,50 +138,30 @@ const Layout = () => {
 
   const [contentBackground, setContentBackground] = useState(COLORS.primary);
 
-  // Deep-linked project pages: ensure header is visible with the same timing.
-  useEffect(() => {
-    if (!isProjectRoute || isMobile) return;
+  // Project pages: pin to the top before paint so the site footer never peeks in.
+  useLayoutEffect(() => {
+    if (!isDesktopProject) return;
     const scroller = layoutScrollRef.current;
-    if (!scroller || scroller.scrollTop <= 1) return;
-    const { cancel } = animateScrollToTop(scroller);
-    return cancel;
-  }, [isProjectRoute, location.pathname, isMobile]);
+    if (scroller) scroller.scrollTop = 0;
+  }, [isDesktopProject, location.pathname]);
 
-  // Keep shell bg in sync; desktop project eases black → backend work colour.
+  // Keep shell bg in sync with the active route (no black bridge on project open).
   useEffect(() => {
     if (isWorkIndex && !mobileProjectOpen) {
-      animatedProjectPathRef.current = null;
       setContentBackground(workBg);
       return;
     }
 
     if (mobileProjectOpen || (isMobile && isProjectRoute)) {
-      animatedProjectPathRef.current = null;
       setContentBackground(mobileProjectBg);
       return;
     }
 
     if (isDesktopProject) {
-      if (animatedProjectPathRef.current === location.pathname) {
-        setContentBackground(workBg);
-        return;
-      }
-
-      animatedProjectPathRef.current = location.pathname;
-      const from =
-        (location.state as LocationBgState | null)?.projectBgFrom ??
-        COLORS.primary;
-      setContentBackground(from);
-
-      const raf = window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          setContentBackground(workBg);
-        });
-      });
-      return () => window.cancelAnimationFrame(raf);
+      setContentBackground(workBg);
+      return;
     }
 
-    animatedProjectPathRef.current = null;
     setContentBackground(COLORS.primary);
   }, [
     isWorkIndex,
@@ -197,8 +169,6 @@ const Layout = () => {
     isMobile,
     isProjectRoute,
     isDesktopProject,
-    location.pathname,
-    location.state,
     workBg,
     mobileProjectBg,
   ]);
@@ -229,7 +199,9 @@ const Layout = () => {
           </LayoutContent>
         )}
       </PageViewport>
-      {!lockContactMobileScroll && <Footer attached={isWorkPageScroll} />}
+      {!lockContactMobileScroll && !isDesktopProject && (
+        <Footer attached={isWorkPageScroll} />
+      )}
     </LayoutContainer>
   );
 };
