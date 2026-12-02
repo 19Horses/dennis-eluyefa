@@ -4,6 +4,9 @@ export const COLORS = {
   tertiary: '#F000B6',
 };
 
+/** Desktop horizontal inset shared by nav, landing copy, and footer */
+export const PAGE_GUTTER = '2rem';
+
 /** Shared work ↔ project shell background ease */
 export const PAGE_BG_TRANSITION_MS = 550;
 

@@ -1,5 +1,5 @@
 import { styled } from 'styled-components';
-import { COLORS } from '../../constants';
+import { COLORS, PAGE_GUTTER } from '../../constants';
 import { fadeIn } from '../../../styles/animations';
 
 export const HomeContainer = styled.div`
@@ -11,7 +11,7 @@ export const HomeContainer = styled.div`
   align-items: center;
   justify-content: flex-end;
   position: relative;
-  padding: 2rem;
+  padding: ${PAGE_GUTTER};
   overflow: hidden;
 
   @media (max-width: 768px) {
