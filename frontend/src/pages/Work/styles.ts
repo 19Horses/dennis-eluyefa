@@ -131,6 +131,8 @@ export const ProjectImage = styled.img`
   display: block;
   cursor: pointer;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   -webkit-user-drag: none;
   pointer-events: none;
 
@@ -151,6 +153,9 @@ export const ProjectCard = styled.div<{
   /* Avoid iOS double-tap-zoom delay eating the first tap */
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   opacity: 0;
   animation: ${fadeIn} 0.6s ease forwards;
 
