@@ -178,6 +178,12 @@ export const ProjectCard = styled.div<{
       }
     `}
 
+  ${({ $exitSelected }) =>
+    $exitSelected &&
+    css`
+      animation: ${fadeOut} ${WORK_EXIT_MS / 1000}s ease forwards;
+    `}
+
   &::before {
     content: '';
     position: absolute;
