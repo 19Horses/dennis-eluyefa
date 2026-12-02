@@ -219,7 +219,7 @@ export const OverlayRoot = styled.div<{
   $exiting?: boolean;
   $background?: string;
 }>`
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 4;
   pointer-events: ${({ $exiting }) => ($exiting ? 'none' : 'auto')};

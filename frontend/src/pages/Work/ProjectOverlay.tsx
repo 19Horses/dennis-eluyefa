@@ -49,6 +49,7 @@ export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
     if (exitStartedRef.current) return;
     exitStartedRef.current = true;
     setExiting(true);
+    window.dispatchEvent(new Event('project-overlay-closing'));
   }, []);
 
   useEffect(() => {

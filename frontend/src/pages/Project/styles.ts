@@ -15,6 +15,8 @@ export const ProjectContainer = styled.div<{ $mobileBackground?: string }>`
   transition: background-color 0.55s ease;
 
   @media (max-width: 768px) {
+    position: fixed;
+    inset: 0;
     display: flex;
     flex-direction: column;
     background-color: ${({ $mobileBackground }) =>

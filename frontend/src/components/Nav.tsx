@@ -36,7 +36,7 @@ const NavContainer = styled.nav<{ $onLanding: boolean; $hidden: boolean }>`
 
   @media (max-width: 768px) {
     gap: 0.6rem;
-    position: ${({ $hidden }) => ($hidden ? 'absolute' : 'relative')};
+    position: relative;
     opacity: ${({ $hidden }) => ($hidden ? 0 : 1)};
     pointer-events: ${({ $hidden }) => ($hidden ? 'none' : 'auto')};
     z-index: 20;
@@ -249,6 +249,7 @@ const Nav = ({ onLanding = false }: NavProps) => {
   const [searchParams] = useSearchParams();
   const isMobile = useIsMobile();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [projectClosing, setProjectClosing] = useState(false);
   const isActive = (path: string) => location.pathname === path;
   const isOverlayProject =
     location.pathname === '/work' && Boolean(searchParams.get('project'));
@@ -264,6 +265,17 @@ const Nav = ({ onLanding = false }: NavProps) => {
   };
 
   useEffect(() => {
+    const onClosing = () => setProjectClosing(true);
+    window.addEventListener('project-overlay-closing', onClosing);
+    return () =>
+      window.removeEventListener('project-overlay-closing', onClosing);
+  }, []);
+
+  useEffect(() => {
+    setProjectClosing(false);
+  }, [isProject]);
+
+  useEffect(() => {
     setIsMenuOpen(false);
   }, [location.pathname]);
 
@@ -276,7 +288,10 @@ const Nav = ({ onLanding = false }: NavProps) => {
   }, [isMenuOpen]);
 
   return (
-    <NavContainer $onLanding={onLanding} $hidden={isMobile && isProject}>
+    <NavContainer
+      $onLanding={onLanding}
+      $hidden={isMobile && isProject && !projectClosing}
+    >
       <LogoLink to={isMobile ? '/work' : '/'}>
         <Logo src={logo} alt="logo" $visible={!onLanding} />
         <Logo src={logoWhite} alt="" aria-hidden $visible={onLanding} />
