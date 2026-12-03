@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { NAV_PROJECT_FADE_MS } from '../../constants';
 import { preloadGallery } from '../../galleryPreload';
 import { useIsMobile } from '../../hooks/useIsMobile';
-import { useMobileProjectColors } from '../../hooks/useMobileProjectColors';
+import { useProjectColors } from '../../hooks/useProjectColors';
 import { useGetProject } from '../../queries/useGetProjects';
 import {
   buildSanityImageSrcSet,
@@ -31,7 +31,7 @@ type ProjectOverlayProps = {
 
 export function ProjectOverlay({ slug, onClose }: ProjectOverlayProps) {
   const isMobile = useIsMobile();
-  const { background, foreground } = useMobileProjectColors();
+  const { background, foreground } = useProjectColors();
   const { data, isLoading, isError } = useGetProject(slug);
   const [imagesReady, setImagesReady] = useState(false);
   const [exiting, setExiting] = useState(false);

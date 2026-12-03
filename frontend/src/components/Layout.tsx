@@ -4,7 +4,7 @@ import { styled } from 'styled-components';
 import { COLORS, PAGE_BG_TRANSITION_MS } from '../constants';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useGetSiteSettings } from '../queries/useGetSiteSettings';
-import { DEFAULT_MOBILE_PROJECT_BACKGROUND } from '../utils';
+import { useProjectColors } from '../hooks/useProjectColors';
 import Footer from './Footer';
 import Nav from './Nav';
 
@@ -127,8 +127,7 @@ const Layout = () => {
   const isWorkPageScroll = !isMobile && location.pathname === '/work';
 
   const workBg = settings?.workBackground || COLORS.primary;
-  const mobileProjectBg =
-    settings?.mobileProjectBackground || DEFAULT_MOBILE_PROJECT_BACKGROUND;
+  const { background: projectBg } = useProjectColors();
   const isWorkIndex = location.pathname === '/work';
   const isProjectRoute =
     location.pathname.startsWith('/work/') && location.pathname !== '/work';
@@ -138,7 +137,7 @@ const Layout = () => {
 
   const [contentBackground, setContentBackground] = useState(COLORS.primary);
 
-  // Project pages: pin to the top before paint so the site footer never peeks in.
+  // Project pages: pin to the top before paint so it opens above the footer.
   useLayoutEffect(() => {
     if (!isDesktopProject) return;
     const scroller = layoutScrollRef.current;
@@ -152,26 +151,13 @@ const Layout = () => {
       return;
     }
 
-    if (mobileProjectOpen || (isMobile && isProjectRoute)) {
-      setContentBackground(mobileProjectBg);
-      return;
-    }
-
-    if (isDesktopProject) {
-      setContentBackground(workBg);
+    if (mobileProjectOpen || isProjectRoute) {
+      setContentBackground(projectBg);
       return;
     }
 
     setContentBackground(COLORS.primary);
-  }, [
-    isWorkIndex,
-    mobileProjectOpen,
-    isMobile,
-    isProjectRoute,
-    isDesktopProject,
-    workBg,
-    mobileProjectBg,
-  ]);
+  }, [isWorkIndex, mobileProjectOpen, isProjectRoute, workBg, projectBg]);
 
   return (
     <LayoutContainer
@@ -199,9 +185,7 @@ const Layout = () => {
           </LayoutContent>
         )}
       </PageViewport>
-      {!lockContactMobileScroll && !isDesktopProject && (
-        <Footer attached={isWorkPageScroll} />
-      )}
+      {!lockContactMobileScroll && <Footer attached={isWorkPageScroll} />}
     </LayoutContainer>
   );
 };

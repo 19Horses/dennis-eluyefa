@@ -13,8 +13,6 @@ export const formatDate = (dateString: string | null | undefined): string => {
   return `${month} '${year}`;
 };
 
-export const DEFAULT_MOBILE_PROJECT_BACKGROUND = '#FFFFFF';
-
 /** Fixed-duration vertical scroll so farther jumps move slightly faster. */
 export const SCROLL_TO_TOP_MS = 420;
 
