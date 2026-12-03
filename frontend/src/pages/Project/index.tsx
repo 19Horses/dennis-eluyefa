@@ -5,7 +5,7 @@ import { NAV_PROJECT_FADE_MS } from '../../constants';
 import { formatDate } from '../../utils';
 import { preloadGallery } from '../../galleryPreload';
 import { useIsMobile } from '../../hooks/useIsMobile';
-import { useMobileProjectColors } from '../../hooks/useMobileProjectColors';
+import { useProjectColors } from '../../hooks/useProjectColors';
 import {
   buildSanityImageSrcSet,
   getSanityImageUrl,
@@ -35,7 +35,7 @@ export default function Project() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
-  const { background, foreground } = useMobileProjectColors();
+  const { background, foreground } = useProjectColors();
   const { data, isLoading, isError } = useGetProject(slug ?? '');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [imagesReady, setImagesReady] = useState(false);

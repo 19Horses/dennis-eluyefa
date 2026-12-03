@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { Loading } from '../../components/Loading';
 import { preloadGallery } from '../../galleryPreload';
 import { useIsMobile } from '../../hooks/useIsMobile';
-import { useMobileProjectColors } from '../../hooks/useMobileProjectColors';
+import { useProjectColors } from '../../hooks/useProjectColors';
 import { COLORS } from '../../constants';
 import { useGetSiteSettings } from '../../queries/useGetSiteSettings';
 import { useGetProjects, type ProjectType } from '../../queries/useGetProjects';
@@ -57,8 +57,7 @@ function Work() {
   const { data, isLoading, isError } = useGetProjects();
   const { data: settings } = useGetSiteSettings();
   const workBackground = settings?.workBackground || COLORS.primary;
-  const { background: mobileProjectBackground } = useMobileProjectColors();
-  const projectBackground = isMobile ? mobileProjectBackground : COLORS.primary;
+  const { background: projectBackground } = useProjectColors();
   const containerRef = useRef<HTMLDivElement>(null);
   const exitingRef = useRef(false);
   const exitTimersRef = useRef<number[]>([]);

@@ -4,14 +4,14 @@ import axios from 'axios';
 
 export type SiteSettingsDoc = {
   workBackground?: string;
-  mobileProjectBackground?: string;
+  projectBackground?: string;
   showTiktok?: boolean;
 };
 
 const query = `
   *[_type == "siteSettings"][0]{
     workBackground,
-    mobileProjectBackground,
+    projectBackground,
     showTiktok
   }
 `;
